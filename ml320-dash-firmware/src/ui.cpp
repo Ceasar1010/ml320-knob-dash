@@ -307,54 +307,56 @@ static void drawQuad() {
 static void drawDtc() {
   bool can = canActive();
   uint8_t stored = car.storedCount(), pend = car.dtcN - stored;
+  // Ring at r=106 so the text block (y 46..192) stays inside it.
+  constexpr int R = 106;
   if (!can) {
-    arcSeg(98, 3, 0, 360, TRACK);
-    text("Trouble codes", 120, 70, F_SB, LABEL);
+    arcSeg(R, 3, 0, 360, TRACK);
+    text("Trouble codes", 120, 66, F_SB, LABEL);
     text("--", 120, 116, F_XL, INK);
     char t[32]; snprintf(t, sizeof t, "No CAN - sleep %d s", sleepLeftS);
-    text(t, 120, 180, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+    text(t, 120, 172, F_S, FAINT, textdatum_t::middle_center, 0.85f);
     return;
   }
   if (dtcIdx >= car.dtcN) dtcIdx = -1;
   if (dtcIdx < 0) {
-    arcSeg(98, 3, 0, 360, stored ? AMB : car.dtcN ? TICK : OKG);
-    text("Trouble codes", 120, 62, F_SB, LABEL);
+    arcSeg(R, 3, 0, 360, stored ? AMB : car.dtcN ? TICK : OKG);
+    text("Trouble codes", 120, 58, F_SB, LABEL);
     if (!car.dtcRead) { text("Reading...", 120, 116, F_M, UNIT); return; }
     if (!car.dtcN) {
       text("No codes", 120, 110, F_L, OKG);
       text("Check-engine light off", 120, 142, F_S, UNIT, textdatum_t::middle_center, 0.9f);
       return;
     }
-    milIcon(120, 88, stored ? AMB : FAINT);
+    milIcon(120, 84, stored ? AMB : FAINT);
     char n[6]; snprintf(n, sizeof n, "%u", stored);
-    text(n, 120, 124, F_XL, stored ? AMB : INK);
-    text(stored == 1 ? "stored code" : "stored codes", 120, 156, F_S, UNIT);
+    text(n, 120, 118, F_XL, stored ? AMB : INK);
+    text(stored == 1 ? "stored code" : "stored codes", 120, 148, F_S, UNIT, textdatum_t::middle_center, 0.95f);
     char t[40]; snprintf(t, sizeof t, "%u pending - light %s", pend, stored ? "on" : "off");
-    text(t, 120, 176, F_S, FAINT, textdatum_t::middle_center, 0.85f);
-    text("Tap to view - hold to clear", 120, 196, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+    text(t, 120, 168, F_S, FAINT, textdatum_t::middle_center, 0.8f);
+    text("Tap: view - Hold: clear", 120, 186, F_S, FAINT, textdatum_t::middle_center, 0.8f);
     return;
   }
   const Dtc& d = car.dtc[dtcIdx];
-  arcSeg(98, 3, 0, 360, d.stored ? AMB : TICK);
+  arcSeg(R, 3, 0, 360, d.stored ? AMB : TICK);
   char t[24]; snprintf(t, sizeof t, "Code %d of %u", dtcIdx + 1, car.dtcN);
-  text(t, 120, 52, F_SB, LABEL, textdatum_t::middle_center, 0.9f);
-  text(d.code, 120, 86, F_L, d.stored ? AMB : INK, textdatum_t::middle_center, 1.15f);
+  text(t, 120, 48, F_SB, LABEL, textdatum_t::middle_center, 0.85f);
+  text(d.code, 120, 78, F_L, d.stored ? AMB : INK, textdatum_t::middle_center, 1.05f);
   const char* lab = d.stored ? "Stored" : "Pending";
-  int w = textW(lab, F_SB, 0.85f) + 20;
-  if (d.stored) pill(120, 106, w, 20, AMB); else pill(120, 106, w, 20, FAINT, true);
-  text(lab, 120, 116, F_SB, d.stored ? 0x2a1a00 : UNIT, textdatum_t::middle_center, 0.85f);
+  int w = textW(lab, F_SB, 0.8f) + 20;
+  if (d.stored) pill(120, 96, w, 19, AMB); else pill(120, 96, w, 19, FAINT, true);
+  text(lab, 120, 106, F_SB, d.stored ? 0x2a1a00 : UNIT, textdatum_t::middle_center, 0.8f);
   char lines[3][40];
   const char* hint = dtcHint(d.code);
-  uint8_t n = wrapText(dtcDescription(d.code), 168, lines, hint ? 2 : 3);
-  int y = 142;
-  for (uint8_t i = 0; i < n; i++, y += 17) text(lines[i], 120, y, F_S, 0xe9edf1, textdatum_t::middle_center, 0.9f);
+  uint8_t n = wrapText(dtcDescription(d.code), 180, lines, hint ? 2 : 3);   // measured at full size, drawn at 0.85
+  int y = 134;
+  for (uint8_t i = 0; i < n; i++, y += 16) text(lines[i], 120, y, F_S, 0xe9edf1, textdatum_t::middle_center, 0.85f);
   if (hint) {
     // Likely cause on this engine, in amber so it reads as advice.
     char h[64]; snprintf(h, sizeof h, "Often: %s", hint);
-    uint8_t m = wrapText(h, 150, lines, 2);
-    y += 3;
-    for (uint8_t i = 0; i < m; i++, y += 16) text(lines[i], 120, y, F_S, 0xd9a441, textdatum_t::middle_center, 0.8f);
-  } else text("Tap for next", 120, 202, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+    uint8_t m = wrapText(h, 170, lines, 2);                                // drawn at 0.8: about 136 px wide
+    y += 4;
+    for (uint8_t i = 0; i < m; i++, y += 15) text(lines[i], 120, y, F_S, 0xd9a441, textdatum_t::middle_center, 0.8f);
+  } else text("Tap for next", 120, 188, F_S, FAINT, textdatum_t::middle_center, 0.8f);
 }
 
 // Six glow plugs as two banks of three (OM642: 1-3 right bank, 4-6 left).
@@ -472,7 +474,7 @@ static void drawSettings() {
 }
 
 static void drawConfirm() {
-  arcSeg(98, 3, 0, 360, AMB);
+  arcSeg(106, 3, 0, 360, AMB);
   text("Clear codes?", 120, 66, F_M, INK);
   text("Turns the light off and also", 120, 96, F_S, UNIT, textdatum_t::middle_center, 0.85f);
   text("resets emissions readiness", 120, 112, F_S, UNIT, textdatum_t::middle_center, 0.85f);
@@ -483,7 +485,7 @@ static void drawConfirm() {
     if (on) pill(x, 138, 72, 30, i ? WARN : accent()); else { pill(x, 138, 72, 30, PILL); pill(x, 138, 72, 30, PILLB, true); }
     text(opt[i], x, 153, F_SB, on ? (i ? 0xffffff : 0x04202c) : UNIT);
   }
-  text("Turn to choose - tap to confirm", 120, 192, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+  text("Turn: choose - Tap: confirm", 120, 186, F_S, FAINT, textdatum_t::middle_center, 0.8f);
 }
 
 static void drawPowerOff() {

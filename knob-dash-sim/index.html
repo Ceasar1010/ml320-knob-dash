@@ -489,26 +489,28 @@ function wrap(t,maxW,font){c.font=font;const out=[];let l='';for(const w of t.sp
 function milIcon(x,y,col){c.fillStyle=col;c.fillRect(x-7,y-4,13,8);c.fillRect(x-4,y-7,6,3);c.fillRect(x-11,y-2,4,4);c.fillRect(x+6,y-3,3,6);c.fillRect(x+9,y-1,2,2)}
 function drawDtc(){
  const ok=can(),L=ui.dtc.list,S=stored().length,Pn=pending().length;
- if(!ok){arc(98,0,7,3,'#1b222a');txt('Trouble codes',120,70,F(600,13),'#8b98a7');txt('--',120,120,F(700,52),'#f4f6f8');txt('No CAN · sleep '+ui.sleepLeft+' s',120,182,F(500,11),'#6f7c89');return}
+ // The ring sits at r=106 so the text block (y 46..192) stays inside it.
+ const R=106;
+ if(!ok){arc(R,0,7,3,'#1b222a');txt('Trouble codes',120,66,F(600,13),'#8b98a7');txt('--',120,116,F(700,52),'#f4f6f8');txt('No CAN · sleep '+ui.sleepLeft+' s',120,172,F(500,11),'#6f7c89');return}
  if(ui.dtcIdx>=L.length)ui.dtcIdx=-1;
  if(ui.dtcIdx<0){
-  arc(98,0,7,3,S?AMB:L.length?'#3a4652':OKG);
-  txt('Trouble codes',120,62,F(600,13),'#8b98a7');
+  arc(R,0,7,3,S?AMB:L.length?'#3a4652':OKG);
+  txt('Trouble codes',120,58,F(600,13),'#8b98a7');
   if(!L.length){txt('No codes',120,112,F(700,28),OKG);txt('Check-engine light off',120,142,F(500,12),'#9aa6b2')}
-  else{milIcon(120,88,S?AMB:'#6f7c89');txt(String(S),120,124,F(700,46),S?AMB:'#f4f6f8');txt(S===1?'stored code':'stored codes',120,156,F(500,13),'#9aa6b2');
-   txt(Pn+' pending · light '+(S?'on':'off'),120,176,F(500,11),'#6f7c89');txt('Tap to view · hold to clear',120,196,F(500,11),'#6f7c89')}
+  else{milIcon(120,84,S?AMB:'#6f7c89');txt(String(S),120,118,F(700,46),S?AMB:'#f4f6f8');txt(S===1?'stored code':'stored codes',120,148,F(500,13),'#9aa6b2');
+   txt(Pn+' pending · light '+(S?'on':'off'),120,168,F(500,11),'#6f7c89');txt('Tap: view · Hold: clear',120,186,F(500,11),'#6f7c89')}
   return}
  const d=L[ui.dtcIdx],st=d.type==='stored';
- arc(98,0,7,3,st?AMB:'#3a4652');
- txt('Code '+(ui.dtcIdx+1)+' of '+L.length,120,52,F(600,12),'#8b98a7');
- txt(d.code,120,86,F(700,34),st?AMB:'#f4f6f8');
+ arc(R,0,7,3,st?AMB:'#3a4652');
+ txt('Code '+(ui.dtcIdx+1)+' of '+L.length,120,48,F(600,12),'#8b98a7');
+ txt(d.code,120,78,F(700,32),st?AMB:'#f4f6f8');
  const lab=st?'Stored':'Pending';c.font=F(600,11);const w=c.measureText(lab).width+20;
- pill(120-w/2,106,w,20,st?AMB:null,st?null:'#6f7c89');txt(lab,120,116.5,F(600,11),st?'#2a1a00':'#9aa6b2');
+ pill(120-w/2,96,w,19,st?AMB:null,st?null:'#6f7c89');txt(lab,120,106,F(600,11),st?'#2a1a00':'#9aa6b2');
  const hint=hintOf(d.code);
- let y=142;
- wrap(descOf(d.code),168,F(500,12)).slice(0,hint?2:3).forEach(l=>{txt(l,120,y,F(500,12),'#e9edf1');y+=17});
- if(hint){y+=3;wrap('Often: '+hint,150,F(500,11)).slice(0,2).forEach(l=>{txt(l,120,y,F(500,11),'#d9a441');y+=16})}
- else txt('Tap for next',120,200,F(500,11),'#6f7c89');
+ let y=134;
+ wrap(descOf(d.code),168,F(500,12)).slice(0,hint?2:3).forEach(l=>{txt(l,120,y,F(500,12),'#e9edf1');y+=16});
+ if(hint){y+=4;wrap('Often: '+hint,140,F(500,11)).slice(0,2).forEach(l=>{txt(l,120,y,F(500,11),'#d9a441');y+=15})}
+ else txt('Tap for next',120,188,F(500,11),'#6f7c89');
 }
 // Glow plugs from trouble codes: P0671-P0676 are cylinders 1-6, plus the module codes.
 const codeState=code=>{const d=ui.dtc.list.find(x=>x.code===code);return d?(d.type==='stored'?2:1):0};
@@ -532,12 +534,12 @@ function drawGlow(){
 }
 function drawConfirm(){
  const ac=ACC[set.accent];
- arc(98,0,7,3,AMB);
+ arc(106,0,7,3,AMB);
  txt('Clear codes?',120,66,F(700,18),'#f4f6f8');
  txt('Turns the light off and also',120,96,F(500,11),'#9aa6b2');
  txt('resets emissions readiness',120,112,F(500,11),'#9aa6b2');
  [['Cancel',78],['Clear',162]].forEach(([t,x],i)=>{const on=ui.cSel===i;pill(x-36,138,72,30,on?(i?WARN:ac):'#1a2129',on?null:'#2e3843');txt(t,x,153.5,F(600,13),on?(i?'#fff':'#04202c'):'#9aa6b2')});
- txt('Turn to choose · tap to confirm',120,192,F(500,11),'#6f7c89');
+ txt('Turn: choose · Tap: confirm',120,186,F(500,11),'#6f7c89');
 }
 function drawPowerOff(now){
  const p=clamp((now-ui.poT)/3000),left=Math.max(1,Math.ceil(3-(now-ui.poT)/1000));
