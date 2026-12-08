@@ -2,8 +2,8 @@
 #include "data.h"
 #include <math.h>
 
-static bool ign = true, overheat = false, parked = false;
-static float v = 0, rpm = 720, boost = 0, rail = 300, clt = 60, iat = 20, egt = 200, trn = 40, soot = 42, fuel = 64, volt = 14.1f;
+static bool ign = true, overheat = false, parked = false, stuckThermo = false;
+static float v = 0, rpm = 720, boost = 0, rail = 300, clt = 20, iat = 20, egt = 200, trn = 40, soot = 42, fuel = 64, volt = 14.1f;
 static uint8_t gear = 1;
 static uint32_t lastMs = 0, t0 = 0;
 static const float RAT[] = {4.38f, 2.86f, 1.92f, 1.37f, 1.0f, 0.82f, 0.73f};
@@ -21,7 +21,7 @@ void demoBegin() {
   addCode("P0401", true);
   addCode("P2263", false);
   car.dtcRead = true;
-  Serial.println("[demo] keys: i ignition, o overheat, e EGR codes, s stop and idle, g drive");
+  Serial.println("[demo] keys: i ignition, o overheat, e EGR codes, p glow plug code, r DPF regen, k stuck thermostat, s stop and idle, g drive");
 }
 
 void demoClearCodes() { car.dtcN = 0; car.mil = false; }
@@ -32,6 +32,9 @@ void demoKey(char c) {
     case 'o': overheat = !overheat; Serial.printf("[demo] overheat %s\n", overheat ? "on" : "off"); break;
     case 'e': addCode("P0401", true); addCode("P2263", false); Serial.println("[demo] EGR codes added"); break;
     case 's': parked = true; Serial.println("[demo] stopped, engine idling"); break;
+    case 'p': addCode("P0673", true); addCode("P0676", false); Serial.println("[demo] glow plug codes added"); break;
+    case 'r': car.dpfRegen = !car.dpfRegen; Serial.printf("[demo] DPF regen %s\n", car.dpfRegen ? "on" : "off"); break;
+    case 'k': stuckThermo = !stuckThermo; Serial.printf("[demo] stuck thermostat %s\n", stuckThermo ? "on" : "off"); break;
     case 'g': parked = false; t0 = millis(); Serial.println("[demo] driving"); break;
   }
 }
@@ -66,15 +69,15 @@ void demoTask() {
   boost = ease(boost, run ? fminf(1, fmaxf(0, (rpm - 1100) / 1600)) * load / 100 * 145 : 0, 1.8f, dt);
   rail = ease(rail, run ? 280 + load / 100 * 1150 * (0.55f + rpm / 5000 * 0.6f) : 0, 4, dt);
   float maf = run ? 3 * rpm / 120 * 1.18f * (1 + boost / 101) * 0.9f * (1 - 0.4f * (1 - load / 100)) : 0;
-  float ct = run ? (overheat ? 116 : 88 + load * 0.05f) : 15;
+  float ct = run ? (overheat ? 116 : stuckThermo ? 66 : 88 + load * 0.05f) : 15;
   clt = ease(clt, ct, run ? 0.03f : 0.002f, dt);
   iat = ease(iat, 15 + boost * 0.1f + (run && v < 15 ? 8 : 0), 0.05f, dt);
   egt = ease(egt, run ? 170 + load * 5.2f : 15, run ? 0.5f : 0.02f, dt);
   trn = ease(trn, run ? 72 + load * 0.35f : 15, 0.01f, dt);
   volt = ease(volt, run ? 14.1f : 12.5f, 2, dt);
-  if (run) { fuel = fmaxf(0, fuel - maf * dt * 0.00002f); soot = fminf(100, soot + dt * 0.004f * load / 50); }
+  if (run) { fuel = fmaxf(0, fuel - maf * dt * 0.00002f); soot = car.dpfRegen ? fmaxf(0, soot - dt * 0.5f) : fminf(100, soot + dt * 0.004f * load / 50); if (car.dpfRegen && soot <= 5) car.dpfRegen = false; }
 
-  float vals[G_COUNT] = {0, 0, v, rpm, boost, clt, rail, iat, maf, load, volt, fuel, egt, trn, soot};
+  float vals[G_COUNT] = {0, 0, 0, v, rpm, boost, clt, rail, iat, maf, load, volt, fuel, egt, trn, soot};
   for (uint8_t g = 0; g < G_COUNT; g++) { car.v[g] = vals[g]; car.have[g] = GAUGES[g].kind != K_NONE; }
   if (overheat && clt > 110) addCode("P0217", true);
   car.mil = car.storedCount() > 0;

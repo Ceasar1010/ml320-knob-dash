@@ -45,6 +45,11 @@ Serial monitor keys (type and press Enter):
 | `s` / `g` | stop and idle / drive again (tests idle-off) |
 | `o` | overheat (tests the coolant warning and P0217) |
 | `e` | add sample EGR codes |
+| `p` | add glow plug codes (cylinder 3 stored, 6 pending) |
+| `r` | DPF regen on/off (shows the "Keep driving" notice) |
+| `k` | stuck thermostat (shows "Thermostat?" after 2 min running, 1 min above 60 km/h in demo mode) |
+
+The demo starts with a cold engine, so "Warming up" shows for the first half minute or so.
 
 ## Step 2: in the car
 
@@ -67,6 +72,25 @@ Serial monitor keys (type and press Enter):
 - Exhaust temp, transmission temp and DPF soot need Mercedes-specific requests that are not known
   yet, so those gauges show `n/a` in the car.
 
+## ML320 CDI extras
+
+- **Glow plugs page:** the six plugs as two banks (1-3 right, 4-6 left), coloured from trouble
+  codes P0671-P0676 (one per cylinder) and the module codes P0380, P0381, P0670, P0683 and P0684.
+  Live per-plug readings need a Mercedes request, so this shows faults the engine computer has
+  logged, not a live test.
+- **Code hints:** about 50 codes common on the OM642 show the usual cause under the description
+  (for example swirl flaps for P2006). They say where to look first, not a diagnosis.
+- **Warming up:** below 60 C coolant with the engine running, a blue notice shows and the shift
+  light trips at 2500 rpm (or your shift setting, if lower).
+- **Thermostat check:** after 15 minutes running, with 10 of them above 60 km/h, coolant still
+  under 75 C shows "Thermostat?". Stuck-open thermostats are common on this engine.
+- **DPF regen notice:** "DPF regen, keep driving" while a regen runs. On the car this needs the
+  Mercedes DPF request, so it only appears in demo mode for now.
+- **Night mode:** a settings toggle that caps brightness at "Night bright" (20% by default).
+  OBD-II has no headlight signal, so it is manual.
+
+Upgrading from an older build resets settings once (the settings layout changed).
+
 ## Power
 
 | State | Screen | ESP32 | Wakes when |
@@ -78,6 +102,6 @@ Serial monitor keys (type and press Enter):
 
 ## Not in this version
 
-- Night dimming (the simulator's headlight option): generic OBD-II has no headlight signal.
+- Automatic night dimming: generic OBD-II has no headlight signal (night mode is manual).
 - Gear display: not available from generic OBD-II.
 - Mercedes-specific gauges (EGT, trans temp, DPF).

@@ -112,12 +112,12 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <div class="row"><label for="thr">Throttle</label><input type="range" id="thr" min="0" max="100" value="45"><output id="thrO">45%</output></div>
       <div class="row"><label for="grade">Grade</label><input type="range" id="grade" min="0" max="8" step="0.5" value="0"><output id="gradeO">0%</output></div>
       <div class="row"><span>Time</span><div class="seg" id="warp" role="group" aria-label="Simulation speed"><button data-v="1">Real time</button><button data-v="4">4x</button><button data-v="60">60x</button></div><span></span></div>
-      <label class="chk"><input type="checkbox" id="lights"> Headlights on (uses night dimming)</label>
       <p class="lbl">Scenarios</p>
       <div class="scen" id="scen">
         <button data-s="cold">Cold start</button><button data-s="city">City driving</button><button data-s="hwy">Highway cruise</button>
         <button data-s="tow">Towing uphill</button><button data-s="hot">Overheating</button><button data-s="batt">Weak alternator</button>
-        <button data-s="regen">DPF regeneration</button><button data-s="egr">EGR fault codes</button><button data-s="park">Park and walk away</button>
+        <button data-s="regen">DPF regeneration</button><button data-s="egr">EGR fault codes</button><button data-s="glow">Glow plug fault</button>
+        <button data-s="thermo">Stuck thermostat</button><button data-s="park">Park and walk away</button>
       </div>
     </div>
 
@@ -134,7 +134,7 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <div><h2>Input log</h2><ol id="log"></ol></div>
       <div>
         <h2>Screens</h2>
-        <p class="note" style="margin-top:0">Turn: next or previous gauge.<br>Tap: reset this gauge's peak.<br>Hold: settings.<br>In settings, turn to move, tap to edit or toggle, turn to change, tap to set. Hold saves and exits.<br>On trouble codes, tap steps through each code and hold asks before clearing them. An amber engine icon shows on every gauge while a stored code is present.<br>Four quick taps on any gauge power the display off. It stays dark until the car shuts down (8 s of quiet here, about a minute or two on the real car), then wakes on the next drive.<br>Idle off: after 10 minutes stopped or with the engine off (both adjustable in settings), the screen turns off and comes back by itself when you drive or start the engine. Use 60x time to test it.</p>
+        <p class="note" style="margin-top:0">Turn: next or previous gauge.<br>Tap: reset this gauge's peak.<br>Hold: settings.<br>In settings, turn to move, tap to edit or toggle, turn to change, tap to set. Hold saves and exits.<br>On trouble codes, tap steps through each code and hold asks before clearing them. An amber engine icon shows on every gauge while a stored code is present.<br>Four quick taps on any gauge power the display off. It stays dark until the car shuts down (8 s of quiet here, about a minute or two on the real car), then wakes on the next drive.<br>Idle off: after 10 minutes stopped or with the engine off (both adjustable in settings), the screen turns off and comes back by itself when you drive or start the engine. Use 60x time to test it.<br>Glow plugs: the six plugs as two banks (1-3 right, 4-6 left), read from trouble codes. Red is a stored fault, amber a pending one.<br>Code details add the usual cause on the OM642 in amber.<br>Top notices: "Warming up" (blue, and the shift light trips at 2500 rpm) until the coolant passes 60°C; "DPF regen, keep driving" during a regen; "Thermostat?" if the coolant stays under 75°C after 15 min of driving with 10 min above 60 km/h.<br>Night mode in settings caps brightness at the night level.</p>
       </div>
     </div>
 
@@ -154,11 +154,12 @@ const ACC={ice:'#62d0ff',amber:'#ffb11f',green:'#5be38a',red:'#ff6a5c',white:'#f
 const WARN='#ff4d42';
 const A0=0.75*Math.PI,SW=1.5*Math.PI;
 
-const sim={ign:'run',crankT:0,thr:45,grade:0,lights:false,warp:1,amb:15,v:96,rpm:1750,gear:7,boost:60,rail:900,clt:87,iat:24,maf:70,load:45,volt:14.1,fuel:64,egt:380,trn:78,soot:42,regen:false,fCool:false,fChg:false,dtc:[{code:'P0401',type:'stored'}],ft:{}};
+const sim={ign:'run',crankT:0,thr:45,grade:0,lights:false,warp:1,amb:15,v:96,rpm:1750,gear:7,boost:60,rail:900,clt:87,iat:24,maf:70,load:45,volt:14.1,fuel:64,egt:380,trn:78,soot:42,regen:false,fCool:false,fChg:false,fThermo:false,runS:0,cruiseS:0,thermoWarn:false,dtc:[{code:'P0401',type:'stored'}],ft:{}};
 
 const G=[
  {id:'quad',label:'Overview',type:'quad'},
  {id:'dtc',label:'Trouble codes',type:'dtc'},
+ {id:'glow',label:'Glow plugs',type:'glow'},
  {id:'spd',label:'Speed',pid:'01 0D',kind:'speed',min:0,max:200,get:s=>s.v},
  {id:'rpm',label:'Engine speed',pid:'01 0C',kind:'rpm',min:0,max:5000,get:s=>s.rpm},
  {id:'bst',label:'Boost',pid:'01 0B',kind:'pres',min:0,max:150,get:s=>s.boost},
@@ -174,12 +175,65 @@ const G=[
  {id:'dpf',label:'DPF soot',pid:'custom',mb:1,kind:'pct',min:0,max:100,get:s=>s.soot,off:1}
 ];
 const GI=Object.fromEntries(G.map(g=>[g.id,g]));
-const DESC={P0087:'Fuel rail pressure too low',P0088:'Fuel rail pressure too high',P0101:'Air flow sensor range or performance',P0128:'Thermostat below regulating temperature',P0217:'Engine coolant over temperature',P0234:'Turbo overboost condition',P0299:'Turbo underboost condition',P0380:'Glow plug circuit A',P0401:'EGR flow insufficient',P0402:'EGR flow excessive',P0470:'Exhaust pressure sensor',P0480:'Cooling fan 1 control circuit',P0562:'System voltage low',P0563:'System voltage high',P0670:'Glow plug module control circuit',P2002:'Particulate filter efficiency below threshold',P2263:'Turbo boost system performance',P2452:'DPF pressure sensor A circuit'};
-const descOf=code=>DESC[code]||(code[1]==='1'?'Manufacturer-specific code, no description stored':'No description stored');
-const FAULTS={P0217:s=>s.clt>110,P0562:s=>running()&&s.volt<12};
+// Same table as the firmware: generic SAE meaning, then the usual cause on the OM642.
+const DESC={
+ P0016:['Crank and cam position correlation','Cam or crank sensor, then timing chain'],
+ P0045:['Turbo boost control circuit','Turbo vane actuator or its plug'],
+ P0046:['Turbo boost control range or performance','Sticking turbo vanes or actuator'],
+ P0069:['Manifold and barometric pressure correlation','Boost pressure sensor or its hose'],
+ P0087:['Fuel rail pressure too low','Fuel filter, low-pressure supply or HP pump'],
+ P0088:['Fuel rail pressure too high','Rail pressure regulator or sensor'],
+ P0093:['Fuel system large leak','Injector leak-off or a fuel line leak'],
+ P0100:['Air flow sensor circuit','Air mass sensor plug or wiring'],
+ P0101:['Air flow sensor range or performance','Dirty air mass sensor or an intake leak'],
+ P0128:['Thermostat below regulating temperature','Thermostat stuck open, common on the OM642'],
+ P0191:['Rail pressure sensor range or performance','Rail pressure sensor or wiring'],
+ P0217:['Engine coolant over temperature','Coolant level, fan or water pump'],
+ P0234:['Turbo overboost condition','Turbo vanes sticking closed'],
+ P0299:['Turbo underboost condition','Boost leak at intercooler hoses, or turbo actuator'],
+ P0335:['Crankshaft position sensor circuit','Crank sensor or its plug'],
+ P0340:['Camshaft position sensor circuit','Cam sensor or its plug'],
+ P0380:['Glow plug circuit A','Glow plug module or its wiring'],
+ P0381:['Glow plug indicator circuit','Cluster lamp circuit or module'],
+ P0401:['EGR flow insufficient','Carbon-clogged EGR valve or cooler'],
+ P0402:['EGR flow excessive','EGR valve sticking open'],
+ P0403:['EGR control circuit','EGR valve motor or plug'],
+ P0405:['EGR position sensor low','EGR valve position sensor'],
+ P0406:['EGR position sensor high','EGR valve position sensor'],
+ P0470:['Exhaust pressure sensor','Sensor or a blocked sensor pipe'],
+ P0471:['Exhaust pressure sensor range','Sensor or a blocked sensor pipe'],
+ P0480:['Cooling fan 1 control circuit','Fan motor, fan control or fuse'],
+ P0562:['System voltage low','Battery or alternator'],
+ P0563:['System voltage high','Alternator regulator'],
+ P0670:['Glow plug module control circuit','Glow plug module or its wiring'],
+ P0671:['Cylinder 1 glow plug circuit','Glow plug 1 or its connector'],
+ P0672:['Cylinder 2 glow plug circuit','Glow plug 2 or its connector'],
+ P0673:['Cylinder 3 glow plug circuit','Glow plug 3 or its connector'],
+ P0674:['Cylinder 4 glow plug circuit','Glow plug 4 or its connector'],
+ P0675:['Cylinder 5 glow plug circuit','Glow plug 5 or its connector'],
+ P0676:['Cylinder 6 glow plug circuit','Glow plug 6 or its connector'],
+ P0683:['Glow plug module communication','Glow plug module or its wiring'],
+ P0684:['Glow plug module communication range','Glow plug module or its wiring'],
+ P0700:['Transmission control system','Read the transmission module codes'],
+ P2002:['Particulate filter efficiency below threshold','DPF damaged or its pressure sensor'],
+ P2004:['Intake runner control stuck open, bank 1','Swirl flap linkage, common on the OM642'],
+ P2005:['Intake runner control stuck open, bank 2','Swirl flap linkage, common on the OM642'],
+ P2006:['Intake runner control stuck closed, bank 1','Swirl flap linkage, common on the OM642'],
+ P2007:['Intake runner control stuck closed, bank 2','Swirl flap linkage, common on the OM642'],
+ P2008:['Intake runner control circuit, bank 1','Swirl flap motor or its plug'],
+ P2015:['Intake runner position sensor, bank 1','Swirl flap linkage or position sensor'],
+ P2263:['Turbo boost system performance','Boost leak or turbo actuator'],
+ P2452:['DPF pressure sensor A circuit','Sensor or its hoses'],
+ P2453:['DPF pressure sensor A range','Cracked or blocked sensor hoses'],
+ P2459:['DPF regeneration too frequent','Short trips, sensor hoses or EGR']
+};
+const descOf=code=>DESC[code]?.[0]||(code[1]==='1'?'Manufacturer-specific code, no description stored':'No description stored');
+const hintOf=code=>DESC[code]?.[1]||null;
+const FAULTS={P0217:s=>s.clt>110,P0562:s=>running()&&s.volt<12,P0128:s=>s.fThermo&&s.runS>900};
+const WARM_C=60,THERMO_C=75,COLD='#62d0ff';
 function addDtc(code,type){const e=sim.dtc.find(d=>d.code===code);if(e){if(type==='stored')e.type='stored'}else sim.dtc.push({code,type})}
 
-const DEF={speedU:'mph',tempU:'F',presU:'psi',bright:80,nightDim:true,coolWarn:105,shift:3800,accent:'ice',sleep:30,idleMin:10,idleWhen:'either',gauges:{}};
+const DEF={speedU:'mph',tempU:'F',presU:'psi',bright:80,night:false,nightBr:20,coolWarn:105,shift:3800,accent:'ice',sleep:30,idleMin:10,idleWhen:'either',gauges:{}};
 G.forEach(g=>DEF.gauges[g.id]=!g.off);
 let set=JSON.parse(JSON.stringify(DEF));
 try{const s=JSON.parse(localStorage.getItem('knobdash.settings')||'null');if(s)set={...set,...s,gauges:{...DEF.gauges,...(s.gauges||{})}}}catch(e){}
@@ -207,7 +261,8 @@ const SET=[
  {l:'Temperature',k:'tempU',o:['F','C'],f:v=>'°'+v},
  {l:'Pressure',k:'presU',o:['psi','bar','kPa']},
  {l:'Brightness',k:'bright',o:range(10,100,10),f:v=>v+'%'},
- {l:'Night dim',k:'nightDim',o:[true,false],f:v=>v?'On':'Off'},
+ {l:'Night mode',k:'night',o:[false,true],f:v=>v?'On':'Off'},
+ {l:'Night bright',k:'nightBr',o:[5,10,15,20,30,40,50],f:v=>v+'%'},
  {l:'Coolant warn',k:'coolWarn',o:range(95,115),f:tempTxt},
  {l:'Shift light',k:'shift',o:[0,...range(2800,4400,200)],f:v=>v?v+' rpm':'Off'},
  {l:'Accent',k:'accent',o:Object.keys(ACC),f:v=>v[0].toUpperCase()+v.slice(1)},
@@ -250,7 +305,10 @@ function step(dt){
  s.boost=ease(s.boost,run?clamp((s.rpm-1100)/1600)*s.load/100*145:0,1.8,dt);
  s.rail=ease(s.rail,run?280+s.load/100*1150*(.55+s.rpm/5000*.6):0,4,dt);
  s.maf=run?3*s.rpm/120*1.18*(1+s.boost/101)*.9*(1-.4*(1-s.load/100)):0;
- const ct=run?(s.fCool?116:88+s.load*.05):s.amb;
+ const ct=run?(s.fCool?116:s.fThermo?66:88+s.load*.05):s.amb;
+ // Thermostat check, same rule as the firmware: 15 min running, 10 of them above 60 km/h.
+ if(run){s.runS+=dt;if(s.v>60)s.cruiseS+=dt;if(s.clt>=THERMO_C)s.thermoWarn=false;else if(s.runS>900&&s.cruiseS>600)s.thermoWarn=true}
+ else{s.runS=s.cruiseS=0;s.thermoWarn=false}
  s.clt=ease(s.clt,ct,s.clt>ct&&!s.fCool&&run?.03:run?.006+s.load*.00008:.0015,dt);
  s.iat=ease(s.iat,s.amb+s.boost*.1+(run&&s.v<15?8:0),.05,dt);
  s.egt=ease(s.egt,run?170+s.load*5.2+(s.regen?180:0):s.amb,run?.5:.02,dt);
@@ -344,18 +402,18 @@ function syncPanel(){
  document.querySelectorAll('#warp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===sim.warp));
  $('thr').value=sim.thr;$('thrO').textContent=sim.thr+'%';
  $('grade').value=sim.grade;$('gradeO').textContent=sim.grade+'%';
- $('lights').checked=sim.lights;
 }
 function setIgn(v){if(v==='run'&&sim.ign!=='run')sim.crankT=1.2;sim.ign=v;syncPanel()}
 $('ign').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setIgn(b.dataset.v)});
 $('warp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sim.warp=+b.dataset.v;syncPanel()}});
 $('thr').oninput=e=>{sim.thr=+e.target.value;syncPanel()};
 $('grade').oninput=e=>{sim.grade=+e.target.value;syncPanel()};
-$('lights').onchange=e=>{sim.lights=e.target.checked};
 const SCEN={
- cold:()=>{Object.assign(sim,{amb:2,clt:2,iat:2,trn:2,egt:2,v:0,thr:0,grade:0,fCool:false,fChg:false,regen:false});sim.ign='off';setIgn('run')},
+ cold:()=>{Object.assign(sim,{amb:2,clt:2,iat:2,trn:2,egt:2,v:0,thr:0,grade:0,fCool:false,fChg:false,fThermo:false,regen:false});sim.ign='off';setIgn('run')},
+ glow:()=>{addDtc('P0673','stored');addDtc('P0676','pending');ui.dtc.t=0},
+ thermo:()=>{Object.assign(sim,{fThermo:true,thr:45,grade:0});if(sim.warp<60){sim.warp=60;toast('Time set to 60x')}},
  city:()=>Object.assign(sim,{thr:22,grade:0,fCool:false,fChg:false}),
- hwy:()=>{Object.assign(sim,{thr:45,grade:0,fCool:false,fChg:false});if(sim.clt<70)sim.clt=85},
+ hwy:()=>{Object.assign(sim,{thr:45,grade:0,fCool:false,fChg:false,fThermo:false});if(sim.clt<70)sim.clt=85},
  tow:()=>Object.assign(sim,{thr:88,grade:6}),
  hot:()=>{Object.assign(sim,{fCool:true,thr:60,grade:3});sim.clt=Math.max(sim.clt,99)},
  batt:()=>Object.assign(sim,{fChg:true}),
@@ -446,8 +504,31 @@ function drawDtc(){
  txt(d.code,120,86,F(700,34),st?AMB:'#f4f6f8');
  const lab=st?'Stored':'Pending';c.font=F(600,11);const w=c.measureText(lab).width+20;
  pill(120-w/2,106,w,20,st?AMB:null,st?null:'#6f7c89');txt(lab,120,116.5,F(600,11),st?'#2a1a00':'#9aa6b2');
- wrap(descOf(d.code),168,F(500,13)).slice(0,3).forEach((l,i)=>txt(l,120,146+i*18,F(500,13),'#e9edf1'));
- txt('Tap for next',120,200,F(500,11),'#6f7c89');
+ const hint=hintOf(d.code);
+ let y=142;
+ wrap(descOf(d.code),168,F(500,12)).slice(0,hint?2:3).forEach(l=>{txt(l,120,y,F(500,12),'#e9edf1');y+=17});
+ if(hint){y+=3;wrap('Often: '+hint,150,F(500,11)).slice(0,2).forEach(l=>{txt(l,120,y,F(500,11),'#d9a441');y+=16})}
+ else txt('Tap for next',120,200,F(500,11),'#6f7c89');
+}
+// Glow plugs from trouble codes: P0671-P0676 are cylinders 1-6, plus the module codes.
+const codeState=code=>{const d=ui.dtc.list.find(x=>x.code===code);return d?(d.type==='stored'?2:1):0};
+const glowPlug=n=>codeState('P067'+n);
+const glowModule=()=>Math.max(...['P0380','P0381','P0670','P0683','P0684'].map(codeState));
+function drawGlow(){
+ txt('Glow plugs',120,50,F(600,13),'#8b98a7');
+ if(!can()){txt('--',120,120,F(700,52),'#f4f6f8');txt('No CAN · sleep '+ui.sleepLeft+' s',120,182,F(500,11),'#6f7c89');return}
+ let bad=0,pend=0;
+ for(let n=1;n<=6;n++){
+  const st=glowPlug(n);bad+=st===2;pend+=st===1;
+  const x=80+((n-1)%3)*40,y=n<=3?96:140,ring=st===2?WARN:st===1?AMB:OKG;
+  c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=st===2?WARN:ring+'2e';c.fill();c.lineWidth=1.5;c.strokeStyle=ring;c.stroke();
+  txt(String(n),x,y+1,F(700,13),st===2?'#fff':'#f4f6f8');
+ }
+ txt('R',46,97,F(500,11),'#6f7c89');txt('L',46,141,F(500,11),'#6f7c89');
+ const m=glowModule();
+ const [t,col]=m===2?['Glow module fault',WARN]:bad?[bad+' plug'+(bad>1?'s':'')+' failed',WARN]:(pend||m===1)?[(pend+(m===1))+' pending',AMB]:['All plugs OK',OKG];
+ txt(t,120,178,F(700,13),col);
+ txt('From trouble codes',120,198,F(500,10),'#6f7c89');
 }
 function drawConfirm(){
  const ac=ACC[set.accent];
@@ -471,14 +552,19 @@ function drawGauges(now){
  const P=pages();if(ui.page>=P.length)ui.page=0;const g=P[ui.page];
  const k=clamp((now-ui.anim.t0)/200),e=1-(1-k)**3;
  c.save();c.globalAlpha=.25+.75*e;c.translate((1-e)*ui.anim.dir*50,0);
- g.type==='quad'?drawQuad():g.type==='dtc'?drawDtc():drawArcGauge(g,now);c.restore();
+ g.type==='quad'?drawQuad():g.type==='dtc'?drawDtc():g.type==='glow'?drawGlow():drawArcGauge(g,now);c.restore();
  if(can()&&stored().length&&g.type!=='dtc')milIcon(120,229,AMB);
  const n=P.length,x0=120-(n-1)*4.5;
  if(n>1&&!(g.type==='quad'&&!can()))for(let i=0;i<n;i++){c.beginPath();c.arc(x0+i*9,214,i===ui.page?3:2,0,7);c.fillStyle=i===ui.page?ACC[set.accent]:'#3a4652';c.fill()}
- if(can()&&set.shift&&sim.rpm>=set.shift&&Math.floor(now/90)%2===0)arc(116,0,7,7,ACC[set.accent]);
+ // Shift light; while the engine is cold it trips at 2500 rpm in ice blue.
+ const cold=can()&&running()&&sim.clt<WARM_C,shiftAt=cold?Math.min(set.shift,2500):set.shift;
+ if(can()&&set.shift&&sim.rpm>=shiftAt&&Math.floor(now/90)%2===0)arc(116,0,7,7,cold?COLD:ACC[set.accent]);
  const W=warnings();
  if(W.length){const p=(Math.sin(now/180)+1)/2;arc(116,0,7,6,`rgba(255,77,66,${.3+.55*p})`);
-  const t=W[Math.floor(now/1600)%W.length];c.font=F(600,12);const w=c.measureText(t).width+22;pill(120-w/2,34,w,22,WARN);txt(t,120,45.5,F(600,12),'#fff')}
+  const t=W[Math.floor(now/1600)%W.length];c.font=F(600,12);const w=c.measureText(t).width+22;pill(120-w/2,34,w,22,WARN);txt(t,120,45.5,F(600,12),'#fff');return}
+ // Advice, quieter than a warning: no pulsing ring.
+ const N=!can()?[]:sim.regen&&running()?[['DPF regen',AMB],['Keep driving',AMB]]:sim.thermoWarn?[['Thermostat?',AMB],['Runs too cool',AMB]]:cold?[['Warming up',COLD]]:[];
+ if(N.length){const[t,col]=N[Math.floor(now/1600)%N.length];c.font=F(600,12);const w=c.measureText(t).width+22;pill(120-w/2,34,w,22,col);txt(t,120,45.5,F(600,12),'#10141a')}
 }
 function drawSettings(){
  const items=ui.menu==='main'?SET:gaugeItems(),ac=ACC[set.accent];
@@ -524,7 +610,7 @@ function draw(now){
  if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else drawSettings();
  if(ui.holdT!=null){const p=clamp((now-ui.holdT)/700);arc(117,-Math.PI/2,-Math.PI/2+Math.PI*2*p,4,'rgba(255,255,255,.85)','round')}
  if(ui.toast&&now<ui.toast.until){c.font=F(600,12);const w=c.measureText(ui.toast.t).width+24;pill(120-w/2,186,w,24,'#e9edf1');txt(ui.toast.t,120,198.5,F(600,12),'#0d1013')}
- const b=set.bright/100*(set.nightDim&&sim.lights?.5:1);
+ const b=(set.night?Math.min(set.nightBr,set.bright):set.bright)/100;
  if(b<1){c.fillStyle=`rgba(0,0,0,${(1-b)*.88})`;c.fillRect(0,0,240,240)}
 }
 function power(now){

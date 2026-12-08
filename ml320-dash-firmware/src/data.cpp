@@ -8,6 +8,7 @@ Settings set;
 const GaugeDef GAUGES[G_COUNT] = {
   {G_QUAD, "Overview",      "Overview", K_NONE,  0,    0,    false, true,  0},
   {G_DTC,  "Trouble codes", "Codes",    K_NONE,  0,    0,    false, true,  0},
+  {G_GLOW, "Glow plugs",    "Glow",     K_NONE,  0,    0,    false, true,  0},
   {G_SPD,  "Speed",         "Speed",    K_SPEED, 0,    200,  false, true,  0x0D},
   {G_RPM,  "Engine speed",  "RPM",      K_RPM,   0,    5000, false, true,  0x0C},
   {G_BST,  "Boost",         "Boost",    K_PRES,  0,    150,  false, true,  0x0B},
@@ -86,30 +87,84 @@ float warnLevel(GaugeId id) {
   }
 }
 
-struct DtcText { const char* code; const char* text; };
+// Descriptions are the generic SAE meanings. Hints are the usual causes on the
+// OM642 (ML320 CDI); they point where to look first, not a diagnosis.
+struct DtcText { const char* code; const char* text; const char* hint; };
 static const DtcText DTC_TEXT[] = {
-  {"P0087", "Fuel rail pressure too low"},
-  {"P0088", "Fuel rail pressure too high"},
-  {"P0101", "Air flow sensor range or performance"},
-  {"P0128", "Thermostat below regulating temperature"},
-  {"P0217", "Engine coolant over temperature"},
-  {"P0234", "Turbo overboost condition"},
-  {"P0299", "Turbo underboost condition"},
-  {"P0380", "Glow plug circuit A"},
-  {"P0401", "EGR flow insufficient"},
-  {"P0402", "EGR flow excessive"},
-  {"P0470", "Exhaust pressure sensor"},
-  {"P0480", "Cooling fan 1 control circuit"},
-  {"P0562", "System voltage low"},
-  {"P0563", "System voltage high"},
-  {"P0670", "Glow plug module control circuit"},
-  {"P2002", "Particulate filter efficiency below threshold"},
-  {"P2263", "Turbo boost system performance"},
-  {"P2452", "DPF pressure sensor A circuit"},
+  {"P0016", "Crank and cam position correlation", "Cam or crank sensor, then timing chain"},
+  {"P0045", "Turbo boost control circuit", "Turbo vane actuator or its plug"},
+  {"P0046", "Turbo boost control range or performance", "Sticking turbo vanes or actuator"},
+  {"P0069", "Manifold and barometric pressure correlation", "Boost pressure sensor or its hose"},
+  {"P0087", "Fuel rail pressure too low", "Fuel filter, low-pressure supply or HP pump"},
+  {"P0088", "Fuel rail pressure too high", "Rail pressure regulator or sensor"},
+  {"P0093", "Fuel system large leak", "Injector leak-off or a fuel line leak"},
+  {"P0100", "Air flow sensor circuit", "Air mass sensor plug or wiring"},
+  {"P0101", "Air flow sensor range or performance", "Dirty air mass sensor or an intake leak"},
+  {"P0128", "Thermostat below regulating temperature", "Thermostat stuck open, common on the OM642"},
+  {"P0191", "Rail pressure sensor range or performance", "Rail pressure sensor or wiring"},
+  {"P0217", "Engine coolant over temperature", "Coolant level, fan or water pump"},
+  {"P0234", "Turbo overboost condition", "Turbo vanes sticking closed"},
+  {"P0299", "Turbo underboost condition", "Boost leak at intercooler hoses, or turbo actuator"},
+  {"P0335", "Crankshaft position sensor circuit", "Crank sensor or its plug"},
+  {"P0340", "Camshaft position sensor circuit", "Cam sensor or its plug"},
+  {"P0380", "Glow plug circuit A", "Glow plug module or its wiring"},
+  {"P0381", "Glow plug indicator circuit", "Cluster lamp circuit or module"},
+  {"P0401", "EGR flow insufficient", "Carbon-clogged EGR valve or cooler"},
+  {"P0402", "EGR flow excessive", "EGR valve sticking open"},
+  {"P0403", "EGR control circuit", "EGR valve motor or plug"},
+  {"P0405", "EGR position sensor low", "EGR valve position sensor"},
+  {"P0406", "EGR position sensor high", "EGR valve position sensor"},
+  {"P0470", "Exhaust pressure sensor", "Sensor or a blocked sensor pipe"},
+  {"P0471", "Exhaust pressure sensor range", "Sensor or a blocked sensor pipe"},
+  {"P0480", "Cooling fan 1 control circuit", "Fan motor, fan control or fuse"},
+  {"P0562", "System voltage low", "Battery or alternator"},
+  {"P0563", "System voltage high", "Alternator regulator"},
+  {"P0670", "Glow plug module control circuit", "Glow plug module or its wiring"},
+  {"P0671", "Cylinder 1 glow plug circuit", "Glow plug 1 or its connector"},
+  {"P0672", "Cylinder 2 glow plug circuit", "Glow plug 2 or its connector"},
+  {"P0673", "Cylinder 3 glow plug circuit", "Glow plug 3 or its connector"},
+  {"P0674", "Cylinder 4 glow plug circuit", "Glow plug 4 or its connector"},
+  {"P0675", "Cylinder 5 glow plug circuit", "Glow plug 5 or its connector"},
+  {"P0676", "Cylinder 6 glow plug circuit", "Glow plug 6 or its connector"},
+  {"P0683", "Glow plug module communication", "Glow plug module or its wiring"},
+  {"P0684", "Glow plug module communication range", "Glow plug module or its wiring"},
+  {"P0700", "Transmission control system", "Read the transmission module codes"},
+  {"P2002", "Particulate filter efficiency below threshold", "DPF damaged or its pressure sensor"},
+  {"P2004", "Intake runner control stuck open, bank 1", "Swirl flap linkage, common on the OM642"},
+  {"P2005", "Intake runner control stuck open, bank 2", "Swirl flap linkage, common on the OM642"},
+  {"P2006", "Intake runner control stuck closed, bank 1", "Swirl flap linkage, common on the OM642"},
+  {"P2007", "Intake runner control stuck closed, bank 2", "Swirl flap linkage, common on the OM642"},
+  {"P2008", "Intake runner control circuit, bank 1", "Swirl flap motor or its plug"},
+  {"P2015", "Intake runner position sensor, bank 1", "Swirl flap linkage or position sensor"},
+  {"P2263", "Turbo boost system performance", "Boost leak or turbo actuator"},
+  {"P2452", "DPF pressure sensor A circuit", "Sensor or its hoses"},
+  {"P2453", "DPF pressure sensor A range", "Cracked or blocked sensor hoses"},
+  {"P2459", "DPF regeneration too frequent", "Short trips, sensor hoses or EGR"},
 };
 
+static const DtcText* findDtc(const char* code) {
+  for (auto& d : DTC_TEXT) if (strcmp(d.code, code) == 0) return &d;
+  return nullptr;
+}
 const char* dtcDescription(const char* code) {
-  for (auto& d : DTC_TEXT) if (strcmp(d.code, code) == 0) return d.text;
+  if (auto d = findDtc(code)) return d->text;
   return code[1] == '1' ? "Manufacturer-specific code, no description stored"
                         : "No description stored";
+}
+const char* dtcHint(const char* code) { auto d = findDtc(code); return d ? d->hint : nullptr; }
+
+static uint8_t codeState(const char* code) {
+  for (uint8_t i = 0; i < car.dtcN; i++)
+    if (strcmp(car.dtc[i].code, code) == 0) return car.dtc[i].stored ? 2 : 1;
+  return 0;
+}
+uint8_t glowPlugState(uint8_t cyl) {
+  char c[8]; snprintf(c, sizeof c, "P067%u", cyl);
+  return codeState(c);
+}
+uint8_t glowModuleState() {
+  static const char* const M[] = {"P0380", "P0381", "P0670", "P0683", "P0684"};
+  uint8_t s = 0;
+  for (auto m : M) s = max(s, codeState(m));
+  return s;
 }

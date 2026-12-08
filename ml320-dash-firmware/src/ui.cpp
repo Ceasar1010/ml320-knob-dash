@@ -157,19 +157,46 @@ static uint8_t warnings(const char** out) {
   return n;
 }
 
+// Cold engine: below WARM_C with the engine running.
+static constexpr uint32_t COLD = 0x62d0ff;
+static constexpr int COLD_SHIFT_RPM = 2500;
+static bool isCold() { return car.running() && valOk(G_CLT) && car.v[G_CLT] < WARM_C; }
+
+// Thermostat check: after a while of steady driving the coolant should be
+// warm. If it is not, the thermostat is probably stuck open (common on the OM642).
+#if DEMO_MODE
+static constexpr uint32_t THERMO_RUN_MS = 2 * 60000UL, THERMO_CRUISE_MS = 60000UL;
+#else
+static constexpr uint32_t THERMO_RUN_MS = 15 * 60000UL, THERMO_CRUISE_MS = 10 * 60000UL;
+#endif
+static uint32_t runMs = 0, cruiseMs = 0;
+static bool thermoWarn = false;
+static void thermoTrack(uint32_t dt) {
+  if (!canActive() || !car.running()) { runMs = cruiseMs = 0; thermoWarn = false; return; }
+  runMs += dt;
+  if (valOk(G_SPD) && car.v[G_SPD] > 60) cruiseMs += dt;
+  if (!valOk(G_CLT)) return;
+  if (car.v[G_CLT] >= THERMO_C) thermoWarn = false;
+  else if (runMs > THERMO_RUN_MS && cruiseMs > THERMO_CRUISE_MS) thermoWarn = true;
+}
+
 // ---------------------------------------------------------------------
 //  Settings menu definition
 // ---------------------------------------------------------------------
-enum Field : uint8_t { SF_SPEED, SF_TEMP, SF_PRES, SF_BRIGHT, SF_COOL, SF_SHIFT, SF_ACCENT, SF_SLEEP, SF_IDLE, SF_IDLEWHEN, SF_N };
-static const char* const FIELD_LABEL[SF_N] = {"Speed", "Temperature", "Pressure", "Brightness", "Coolant warn",
-                                               "Shift light", "Accent", "Sleep after", "Idle off", "Idle means"};
+enum Field : uint8_t { SF_SPEED, SF_TEMP, SF_PRES, SF_BRIGHT, SF_NIGHT, SF_NIGHTBR, SF_COOL, SF_SHIFT, SF_ACCENT,
+                       SF_SLEEP, SF_IDLE, SF_IDLEWHEN, SF_N };
+static const char* const FIELD_LABEL[SF_N] = {"Speed", "Temperature", "Pressure", "Brightness", "Night mode",
+                                               "Night bright", "Coolant warn", "Shift light", "Accent",
+                                               "Sleep after", "Idle off", "Idle means"};
 static const int16_t V_2[] = {0, 1}, V_3[] = {0, 1, 2}, V_BR[] = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100},
                      V_SHIFT[] = {0, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400}, V_ACC[] = {0, 1, 2, 3, 4},
-                     V_SLEEP[] = {15, 30, 60, 120}, V_IDLE[] = {0, 5, 10, 15, 20, 30};
+                     V_SLEEP[] = {15, 30, 60, 120}, V_IDLE[] = {0, 5, 10, 15, 20, 30},
+                     V_NBR[] = {5, 10, 15, 20, 30, 40, 50};
 static int16_t V_COOL[21];
 static const int16_t* fieldVals(Field f, uint8_t& n) {
   switch (f) {
-    case SF_SPEED: case SF_TEMP: case SF_IDLEWHEN: n = 2; return V_2;
+    case SF_SPEED: case SF_TEMP: case SF_IDLEWHEN: case SF_NIGHT: n = 2; return V_2;
+    case SF_NIGHTBR: n = 7; return V_NBR;
     case SF_PRES: n = 3; return V_3;
     case SF_BRIGHT: n = 10; return V_BR;
     case SF_COOL: n = 21; return V_COOL;
@@ -182,7 +209,8 @@ static const int16_t* fieldVals(Field f, uint8_t& n) {
 static int getField(Field f) {
   switch (f) {
     case SF_SPEED: return set.speedU; case SF_TEMP: return set.tempU; case SF_PRES: return set.presU;
-    case SF_BRIGHT: return set.bright; case SF_COOL: return set.coolWarn; case SF_SHIFT: return set.shift;
+    case SF_BRIGHT: return set.bright; case SF_NIGHT: return set.night; case SF_NIGHTBR: return set.nightBr;
+    case SF_COOL: return set.coolWarn; case SF_SHIFT: return set.shift;
     case SF_ACCENT: return set.accent; case SF_SLEEP: return set.sleepS; case SF_IDLE: return set.idleMin;
     default: return set.idleWhen;
   }
@@ -190,7 +218,8 @@ static int getField(Field f) {
 static void setField(Field f, int v) {
   switch (f) {
     case SF_SPEED: set.speedU = v; break; case SF_TEMP: set.tempU = v; break; case SF_PRES: set.presU = v; break;
-    case SF_BRIGHT: set.bright = v; break; case SF_COOL: set.coolWarn = v; break; case SF_SHIFT: set.shift = v; break;
+    case SF_BRIGHT: set.bright = v; break; case SF_NIGHT: set.night = v; break; case SF_NIGHTBR: set.nightBr = v; break;
+    case SF_COOL: set.coolWarn = v; break; case SF_SHIFT: set.shift = v; break;
     case SF_ACCENT: set.accent = v; break; case SF_SLEEP: set.sleepS = v; break; case SF_IDLE: set.idleMin = v; break;
     default: set.idleWhen = v; break;
   }
@@ -201,7 +230,8 @@ static void fieldText(Field f, int v, char* o, size_t n) {
     case SF_SPEED: snprintf(o, n, "%s", v ? "km/h" : "mph"); break;
     case SF_TEMP: snprintf(o, n, "%s", v ? "C" : "F"); break;
     case SF_PRES: snprintf(o, n, "%s", PRES[v % 3]); break;
-    case SF_BRIGHT: snprintf(o, n, "%d%%", v); break;
+    case SF_BRIGHT: case SF_NIGHTBR: snprintf(o, n, "%d%%", v); break;
+    case SF_NIGHT: snprintf(o, n, "%s", v ? "On" : "Off"); break;
     case SF_COOL: if (set.tempU) snprintf(o, n, "%d C", v); else snprintf(o, n, "%d F", (int)lroundf(v * 1.8f + 32)); break;
     case SF_SHIFT: if (v) snprintf(o, n, "%d rpm", v); else snprintf(o, n, "Off"); break;
     case SF_ACCENT: snprintf(o, n, "%s", ACCENT_NAMES[v % 5]); break;
@@ -314,9 +344,52 @@ static void drawDtc() {
   if (d.stored) pill(120, 106, w, 20, AMB); else pill(120, 106, w, 20, FAINT, true);
   text(lab, 120, 116, F_SB, d.stored ? 0x2a1a00 : UNIT, textdatum_t::middle_center, 0.85f);
   char lines[3][40];
-  uint8_t n = wrapText(dtcDescription(d.code), 168, lines, 3);
-  for (uint8_t i = 0; i < n; i++) text(lines[i], 120, 146 + i * 18, F_S, 0xe9edf1);
-  text("Tap for next", 120, 202, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+  const char* hint = dtcHint(d.code);
+  uint8_t n = wrapText(dtcDescription(d.code), 168, lines, hint ? 2 : 3);
+  int y = 142;
+  for (uint8_t i = 0; i < n; i++, y += 17) text(lines[i], 120, y, F_S, 0xe9edf1, textdatum_t::middle_center, 0.9f);
+  if (hint) {
+    // Likely cause on this engine, in amber so it reads as advice.
+    char h[64]; snprintf(h, sizeof h, "Often: %s", hint);
+    uint8_t m = wrapText(h, 150, lines, 2);
+    y += 3;
+    for (uint8_t i = 0; i < m; i++, y += 16) text(lines[i], 120, y, F_S, 0xd9a441, textdatum_t::middle_center, 0.8f);
+  } else text("Tap for next", 120, 202, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+}
+
+// Six glow plugs as two banks of three (OM642: 1-3 right bank, 4-6 left).
+// Status comes from the trouble codes; live per-plug data needs a Mercedes request.
+static void drawGlow() {
+  text("Glow plugs", 120, 50, F_SB, LABEL);
+  if (!canActive()) {
+    char t[32]; snprintf(t, sizeof t, "No CAN - sleep %d s", sleepLeftS);
+    text("--", 120, 116, F_XL, INK);
+    text(t, 120, 180, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+    return;
+  }
+  if (!car.dtcRead) { text("Reading...", 120, 116, F_M, UNIT); return; }
+  uint8_t bad = 0, pend = 0;
+  for (uint8_t c = 1; c <= 6; c++) {
+    uint8_t st = glowPlugState(c);
+    bad += st == 2; pend += st == 1;
+    int x = 80 + ((c - 1) % 3) * 40, y = c <= 3 ? 96 : 140;
+    uint32_t ring = st == 2 ? WARN : st == 1 ? AMB : OKG;
+    S->fillCircle(x, y, 16, c565(st == 2 ? WARN : dim(ring, 0.18f)));
+    S->drawCircle(x, y, 16, c565(ring));
+    char n[2] = {char('0' + c), 0};
+    text(n, x, y + 1, F_SB, st == 2 ? 0xffffff : INK);
+  }
+  text("R", 46, 97, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+  text("L", 46, 141, F_S, FAINT, textdatum_t::middle_center, 0.85f);
+
+  uint8_t mod = glowModuleState();
+  char t[32]; uint32_t col;
+  if (mod == 2) { snprintf(t, sizeof t, "Glow module fault"); col = WARN; }
+  else if (bad) { snprintf(t, sizeof t, "%u plug%s failed", bad, bad == 1 ? "" : "s"); col = WARN; }
+  else if (pend || mod == 1) { snprintf(t, sizeof t, "%u pending", pend + (mod == 1)); col = AMB; }
+  else { snprintf(t, sizeof t, "All plugs OK"); col = OKG; }
+  text(t, 120, 178, F_SB, col, textdatum_t::middle_center, 0.95f);
+  text("From trouble codes", 120, 198, F_S, FAINT, textdatum_t::middle_center, 0.8f);
 }
 
 static void drawGauges() {
@@ -324,7 +397,7 @@ static void drawGauges() {
   uint8_t n = pages(P);
   if (page >= n) page = 0;
   GaugeId g = P[page];
-  if (g == G_QUAD) drawQuad(); else if (g == G_DTC) drawDtc(); else drawArcGauge(g);
+  if (g == G_QUAD) drawQuad(); else if (g == G_DTC) drawDtc(); else if (g == G_GLOW) drawGlow(); else drawArcGauge(g);
 
   if (n > 1 && canActive()) {
     int x0 = 120 - (n - 1) * 9 / 2;
@@ -332,9 +405,12 @@ static void drawGauges() {
   }
   if (canActive() && car.storedCount() && g != G_DTC) milIcon(120, 229, AMB);
   uint32_t now = millis();
-  if (canActive() && set.shift && valOk(G_RPM) && car.v[G_RPM] >= set.shift && (now / 90) % 2 == 0)
-    arcSeg(116, 7, 0, 360, accent());
-  const char* W[6];
+  // Shift light. While the engine is cold it trips earlier and in ice blue.
+  bool cold = isCold();
+  int shiftAt = cold ? min<int>(set.shift, COLD_SHIFT_RPM) : set.shift;
+  if (canActive() && set.shift && valOk(G_RPM) && car.v[G_RPM] >= shiftAt && (now / 90) % 2 == 0)
+    arcSeg(116, 7, 0, 360, cold ? COLD : accent());
+  const char* W[8];
   uint8_t wn = warnings(W);
   if (wn) {
     float p = (sinf(now / 180.0f) + 1) / 2;
@@ -343,6 +419,18 @@ static void drawGauges() {
     int w = textW(t, F_SB, 0.9f) + 22;
     pill(120, 34, w, 22, WARN);
     text(t, 120, 45, F_SB, 0xffffff, textdatum_t::middle_center, 0.9f);
+    return;
+  }
+  // Advice, quieter than a warning: no pulsing ring.
+  const char* N[4]; uint32_t NC[4]; uint8_t nn = 0;
+  if (canActive() && car.dpfRegen && car.running()) { N[nn] = "DPF regen"; NC[nn++] = AMB; N[nn] = "Keep driving"; NC[nn++] = AMB; }
+  else if (thermoWarn) { N[nn] = "Thermostat?"; NC[nn++] = AMB; N[nn] = "Runs too cool"; NC[nn++] = AMB; }
+  else if (cold && car.running()) { N[nn] = "Warming up"; NC[nn++] = COLD; }
+  if (nn) {
+    uint8_t i = (now / 1600) % nn;
+    int w = textW(N[i], F_SB, 0.9f) + 22;
+    pill(120, 34, w, 22, NC[i]);
+    text(N[i], 120, 45, F_SB, 0x10141a, textdatum_t::middle_center, 0.9f);
   }
 }
 
@@ -476,7 +564,7 @@ static void gaugeEvent(const Event& e) {
     if (e.type == EV_HOLD && car.dtcN) { cSel = 0; setMode(M_CONFIRM); return; }
   }
   if (e.type == EV_TAP) {
-    if (g != G_QUAD && g != G_DTC) { hasPeak[g] = false; toast("Peak reset"); }
+    if (GAUGES[g].kind != K_NONE) { hasPeak[g] = false; toast("Peak reset"); }
     return;
   }
   if (e.type == EV_HOLD) { gaugeMenu = false; editing = false; sel = 0; sy = 0; setMode(M_SETTINGS); }
@@ -552,6 +640,7 @@ bool uiUpdate() {
   uint32_t dt = lastUpd ? now - lastUpd : 0;
   lastUpd = now;
   bool can = canActive();
+  thermoTrack(dt);
 
   if (can && car.running())
     for (uint8_t g = 0; g < G_COUNT; g++)
@@ -590,7 +679,8 @@ bool uiUpdate() {
     } else noCanSince = 0;
   }
 
-  int target = screenOn() ? set.bright * 255 / 100 : 0;
+  int pct = set.night ? min<int>(set.nightBr, set.bright) : set.bright;
+  int target = screenOn() ? pct * 255 / 100 : 0;
   if (target != appliedBright) { L->setBrightness(target); appliedBright = target; }
   return false;
 }
