@@ -1,0 +1,83 @@
+# ML320 CDI knob dash firmware
+
+Firmware for a round ESP32-S3 knob display that reads OBD-II data from a 2006 ML320 CDI (W164)
+through an SN65HVD230 CAN module. It is a port of the browser simulator: same gauges, settings,
+trouble codes, four-tap power-off, idle-off and sleep behaviour.
+
+## Status
+
+- Written, **not yet compiled or run**. Expect a round of small fixes on the first build.
+- Board pins are **not filled in yet**. They depend on the exact display board model.
+- Assumes a GC9A01 240x240 panel with CST816 touch, which is what most 1.28" round knob boards use.
+  If your board differs, only `src/display.hpp` needs to change.
+
+## Setup
+
+1. Install VS Code and the **PlatformIO IDE** extension.
+2. Open this folder in VS Code (File > Open Folder).
+3. Fill in the pins in `include/config.h` from your board's schematic or example code,
+   then set `PINS_CONFIRMED` to `1`.
+4. Leave `DEMO_MODE 1` for the first flash.
+5. Plug the board in with the USB-C data cable and click **Upload** (the right-arrow in the
+   blue status bar). The first build downloads the ESP32 tools, which takes a few minutes.
+6. Click **Serial Monitor** (the plug icon) to see log messages.
+
+If the upload fails to connect, hold the board's BOOT button, tap RESET, release BOOT, then upload again.
+
+## Step 1: bench test in demo mode
+
+With `DEMO_MODE 1` nothing needs to be wired. You should see the boot screen, then live-looking
+gauges from a simulated 2-minute drive loop.
+
+Check:
+- Turning the knob changes pages one per click. If it jumps two, set `ENC_STEPS_PER_DETENT 2`.
+  If it goes the wrong way, set `ENC_REVERSE 1`.
+- Tapping resets the peak marker, holding opens settings.
+- If touches register in the wrong place, change `offset_rotation` in `src/display.hpp`.
+
+Serial monitor keys (type and press Enter):
+
+| Key | Does |
+|---|---|
+| `a` / `d` | turn left / right |
+| `t` / `h` | tap / hold |
+| `i` | ignition off/on (tests the no-CAN sleep) |
+| `s` / `g` | stop and idle / drive again (tests idle-off) |
+| `o` | overheat (tests the coolant warning and P0217) |
+| `e` | add sample EGR codes |
+
+## Step 2: in the car
+
+1. Wire the CAN module (see the wiring diagram), set `CAN_TX` / `CAN_RX` (and `CAN_PWR` if the
+   module's 3V3 comes from a GPIO).
+2. Set `DEMO_MODE 0` and upload.
+3. Plug into the OBD port with the ignition on. The serial monitor should show `CAN started`,
+   and the gauges should show real speed, RPM and coolant.
+4. Turn the car off. After `NO_CAN_MS` with no replies, the screen counts down `sleepS` seconds
+   (30 by default) and the ESP32 goes into deep sleep.
+5. Measure the sleep current on the +12V wire.
+
+## How it talks to the car
+
+- Standard OBD-II mode 01 requests to `0x7DF`, replies on `0x7E8`-`0x7EF`, 500 kbit/s, 11-bit IDs.
+- At connect it asks which PIDs the engine computer supports and shows `n/a` on gauges it lacks.
+- The gauge on screen is polled about 10 times a second; other shown gauges round-robin.
+- Trouble codes: mode 03 (stored) and 07 (pending) every 60 s and at connect; mode 04 clears them,
+  only after the on-screen confirm.
+- Exhaust temp, transmission temp and DPF soot need Mercedes-specific requests that are not known
+  yet, so those gauges show `n/a` in the car.
+
+## Power
+
+| State | Screen | ESP32 | Wakes when |
+|---|---|---|---|
+| Driving | on | running | |
+| Idle-off (10 min stopped or engine off) | off | running, still polling | you drive or start the engine, or touch the knob |
+| Four-tap off | off | running until the bus is quiet for 60 s | then deep sleep |
+| No CAN replies for `sleepS` | off | deep sleep, checks the car every 10 s | the engine computer answers |
+
+## Not in this version
+
+- Night dimming (the simulator's headlight option): generic OBD-II has no headlight signal.
+- Gear display: not available from generic OBD-II.
+- Mercedes-specific gauges (EGT, trans temp, DPF).

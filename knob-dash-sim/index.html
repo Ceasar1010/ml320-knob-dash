@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ML320 knob dash simulator</title>
+<meta name="claude:search" content="An interactive simulator of a round 1.28 inch rotary-knob display used as an OBD-II car gauge for a diesel SUV. Turn the bezel to flip between gauges such as speed, RPM, boost, coolant and rail pressure, read and clear check-engine trouble codes, tap four times to power it off until the next drive, let it turn off after idling, and hold the screen to open a settings menu. A simulated engine with throttle, grade and fault scenarios feeds live data. It looks like a knurled knob puck on a dark workbench beside a control panel and a data table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Montserrat:wght@500;600;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday workbench tool for designing a car gauge
+   IDEA the round knob display itself, sitting on a bench, wired to a simulated diesel
+   PICTURE the device drawn large and live: knurled bezel you turn, glass you tap or hold
+   COLOUR graphite bench #14171b, panels #1d2227, ink #e9edf1, ice accent #62d0ff, warning red #ff4d42
+   TYPE Space Grotesk 600 + Inter; Montserrat on the device screen, like LVGL's default
+   LAYOUT laptop: device left (sticky), car controls and data right; phone: title, device, controls */
+:root{color-scheme:dark;--bg:#14171b;--panel:#1d2227;--line:#2c333b;--ink:#e9edf1;--mute:#97a3af;--acc:#62d0ff;--warn:#ff4d42}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Space Grotesk',Inter,sans-serif;font-weight:600;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;text-wrap:balance}
+h2{font-size:17px;margin-bottom:10px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.top{padding-bottom:0;max-width:1320px;margin:auto}
+.top p{color:var(--mute);margin:10px 0 0;max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);max-width:1320px;margin:auto;align-items:start}
+@media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
+.rig{background:#101316;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,36px);display:grid;gap:16px;justify-items:center}
+@media(min-width:881px){.rig{position:sticky;top:16px}}
+.dev{position:relative;width:min(100%,440px);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.dev svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.dev svg:active{cursor:grabbing}
+#kn{transform-origin:200px 200px;transition:transform .12s ease-out}
+.dev canvas{position:absolute;left:15%;top:15%;width:70%;height:70%;border-radius:50%;cursor:pointer;touch-action:none}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:#4a545f}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#04202c;border-color:var(--acc)}
+.status{font-size:14px;color:var(--ink);text-align:center;margin:0;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:0;max-width:46ch}
+.side{display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1}
+.row{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.row output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.scen button{font-size:14px;padding:0 10px}
+.lbl{font-size:14px;color:var(--mute);margin:14px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #252b32}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pid{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--mute);white-space:nowrap}
+.mb{font-size:12px;color:#ffb11f;white-space:nowrap}
+.std{font-size:12px;color:var(--mute);white-space:nowrap}
+.scroll{overflow-x:auto}
+#log{margin:0;padding:0;list-style:none;font-size:14px;display:grid;gap:3px;min-height:10em;align-content:start}
+#log li{color:var(--mute)}
+#log li:first-child{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+summary{cursor:pointer;font:600 17px 'Space Grotesk',sans-serif;min-height:28px}
+pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;overflow-x:auto;max-height:300px;margin:12px 0}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+@media(max-width:600px){th,td{padding:6px 4px}table{font-size:13px}.row{grid-template-columns:6em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:reduce){#kn{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>ML320 knob dash simulator</h1>
+  <p>Turn the bezel to change gauges. Tap the glass to reset the peak value, and hold it to open settings. The car on the right is simulated, so you can try out screens, warnings, trouble codes and the sleep logic before the hardware arrives.</p>
+</header>
+
+<main class="band main">
+  <section class="rig" aria-label="Simulated knob display">
+    <div class="dev" id="dev">
+      <svg id="bez" viewBox="0 0 400 400" aria-hidden="true">
+        <ellipse cx="200" cy="388" rx="150" ry="10" fill="#07090b"/>
+        <circle cx="200" cy="200" r="196" fill="#2a2f35"/>
+        <g id="kn"><g id="knurl"></g><rect x="196" y="8" width="8" height="18" rx="3" fill="#62d0ff" id="notch"/></g>
+        <circle cx="200" cy="200" r="168" fill="#1a1e23" stroke="#3c444d" stroke-width="2"/>
+        <path d="M66 140 A146 146 0 0 1 334 140" fill="none" stroke="#4d5660" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="200" cy="200" r="146" fill="#030405"/>
+      </svg>
+      <canvas id="scr" role="img" aria-label="Round 240 by 240 pixel display"></canvas>
+    </div>
+    <div class="keys">
+      <button id="bL" aria-label="Turn knob left">&#8630; Turn left</button>
+      <button id="bT">Tap</button>
+      <button id="bH">Hold</button>
+      <button id="bR" aria-label="Turn knob right">Turn right &#8631;</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="hint">Scroll or drag the bezel to turn it. Click the glass to tap, or press and hold for settings. Keyboard: left and right arrows to turn, Enter to tap, hold Enter for settings.</p>
+  </section>
+
+  <section class="side">
+    <div class="panel">
+      <h2>Car</h2>
+      <div class="seg" id="ign" role="group" aria-label="Ignition">
+        <button data-v="off">Ignition off</button><button data-v="on">Ignition on</button><button data-v="run">Engine running</button>
+      </div>
+      <div class="row"><label for="thr">Throttle</label><input type="range" id="thr" min="0" max="100" value="45"><output id="thrO">45%</output></div>
+      <div class="row"><label for="grade">Grade</label><input type="range" id="grade" min="0" max="8" step="0.5" value="0"><output id="gradeO">0%</output></div>
+      <div class="row"><span>Time</span><div class="seg" id="warp" role="group" aria-label="Simulation speed"><button data-v="1">Real time</button><button data-v="4">4x</button><button data-v="60">60x</button></div><span></span></div>
+      <label class="chk"><input type="checkbox" id="lights"> Headlights on (uses night dimming)</label>
+      <p class="lbl">Scenarios</p>
+      <div class="scen" id="scen">
+        <button data-s="cold">Cold start</button><button data-s="city">City driving</button><button data-s="hwy">Highway cruise</button>
+        <button data-s="tow">Towing uphill</button><button data-s="hot">Overheating</button><button data-s="batt">Weak alternator</button>
+        <button data-s="regen">DPF regeneration</button><button data-s="egr">EGR fault codes</button><button data-s="park">Park and walk away</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Data the firmware will request</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Gauge</th><th>OBD PID</th><th class="n">Value</th><th>Source</th></tr></thead>
+        <tbody id="pidT"></tbody>
+      </table></div>
+      <p class="note">Standard PIDs are generic OBD-II mode 01. The Mercedes rows need manufacturer-specific requests that still have to be confirmed for your ECU, so they're off by default.</p>
+    </div>
+
+    <div class="panel two">
+      <div><h2>Input log</h2><ol id="log"></ol></div>
+      <div>
+        <h2>Screens</h2>
+        <p class="note" style="margin-top:0">Turn: next or previous gauge.<br>Tap: reset this gauge's peak.<br>Hold: settings.<br>In settings, turn to move, tap to edit or toggle, turn to change, tap to set. Hold saves and exits.<br>On trouble codes, tap steps through each code and hold asks before clearing them. An amber engine icon shows on every gauge while a stored code is present.<br>Four quick taps on any gauge power the display off. It stays dark until the car shuts down (8 s of quiet here, about a minute or two on the real car), then wakes on the next drive.<br>Idle off: after 10 minutes stopped or with the engine off (both adjustable in settings), the screen turns off and comes back by itself when you drive or start the engine. Use 60x time to test it.</p>
+      </div>
+    </div>
+
+    <details class="panel">
+      <summary>Settings as JSON</summary>
+      <pre id="json"></pre>
+      <button id="copy">Copy JSON</button> <button id="reset">Reset to defaults</button>
+    </details>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ACC={ice:'#62d0ff',amber:'#ffb11f',green:'#5be38a',red:'#ff6a5c',white:'#f1f3f5'};
+const WARN='#ff4d42';
+const A0=0.75*Math.PI,SW=1.5*Math.PI;
+
+const sim={ign:'run',crankT:0,thr:45,grade:0,lights:false,warp:1,amb:15,v:96,rpm:1750,gear:7,boost:60,rail:900,clt:87,iat:24,maf:70,load:45,volt:14.1,fuel:64,egt:380,trn:78,soot:42,regen:false,fCool:false,fChg:false,dtc:[{code:'P0401',type:'stored'}],ft:{}};
+
+const G=[
+ {id:'quad',label:'Overview',type:'quad'},
+ {id:'dtc',label:'Trouble codes',type:'dtc'},
+ {id:'spd',label:'Speed',pid:'01 0D',kind:'speed',min:0,max:200,get:s=>s.v},
+ {id:'rpm',label:'Engine speed',pid:'01 0C',kind:'rpm',min:0,max:5000,get:s=>s.rpm},
+ {id:'bst',label:'Boost',pid:'01 0B',kind:'pres',min:0,max:150,get:s=>s.boost},
+ {id:'clt',label:'Coolant',pid:'01 05',kind:'temp',min:40,max:120,get:s=>s.clt},
+ {id:'rail',label:'Rail pressure',pid:'01 23',kind:'rail',min:0,max:1800,get:s=>s.rail},
+ {id:'iat',label:'Intake air',pid:'01 0F',kind:'temp',min:-20,max:80,get:s=>s.iat},
+ {id:'maf',label:'Air flow',pid:'01 10',kind:'maf',min:0,max:300,get:s=>s.maf,off:1},
+ {id:'load',label:'Engine load',pid:'01 04',kind:'pct',min:0,max:100,get:s=>s.load,off:1},
+ {id:'volt',label:'Battery',pid:'01 42',kind:'volt',min:10,max:16,get:s=>s.volt},
+ {id:'fuel',label:'Fuel level',pid:'01 2F',kind:'pct',min:0,max:100,get:s=>s.fuel},
+ {id:'egt',label:'Exhaust temp',pid:'custom',mb:1,kind:'temp',min:0,max:900,get:s=>s.egt,off:1},
+ {id:'trn',label:'Trans temp',pid:'custom',mb:1,kind:'temp',min:20,max:140,get:s=>s.trn,off:1},
+ {id:'dpf',label:'DPF soot',pid:'custom',mb:1,kind:'pct',min:0,max:100,get:s=>s.soot,off:1}
+];
+const GI=Object.fromEntries(G.map(g=>[g.id,g]));
+const DESC={P0087:'Fuel rail pressure too low',P0088:'Fuel rail pressure too high',P0101:'Air flow sensor range or performance',P0128:'Thermostat below regulating temperature',P0217:'Engine coolant over temperature',P0234:'Turbo overboost condition',P0299:'Turbo underboost condition',P0380:'Glow plug circuit A',P0401:'EGR flow insufficient',P0402:'EGR flow excessive',P0470:'Exhaust pressure sensor',P0480:'Cooling fan 1 control circuit',P0562:'System voltage low',P0563:'System voltage high',P0670:'Glow plug module control circuit',P2002:'Particulate filter efficiency below threshold',P2263:'Turbo boost system performance',P2452:'DPF pressure sensor A circuit'};
+const descOf=code=>DESC[code]||(code[1]==='1'?'Manufacturer-specific code, no description stored':'No description stored');
+const FAULTS={P0217:s=>s.clt>110,P0562:s=>running()&&s.volt<12};
+function addDtc(code,type){const e=sim.dtc.find(d=>d.code===code);if(e){if(type==='stored')e.type='stored'}else sim.dtc.push({code,type})}
+
+const DEF={speedU:'mph',tempU:'F',presU:'psi',bright:80,nightDim:true,coolWarn:105,shift:3800,accent:'ice',sleep:30,idleMin:10,idleWhen:'either',gauges:{}};
+G.forEach(g=>DEF.gauges[g.id]=!g.off);
+let set=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem('knobdash.settings')||'null');if(s)set={...set,...s,gauges:{...DEF.gauges,...(s.gauges||{})}}}catch(e){}
+function save(){try{localStorage.setItem('knobdash.settings',JSON.stringify(set))}catch(e){}$('json').textContent=JSON.stringify(set,null,2);document.documentElement.style.setProperty('--acc',ACC[set.accent]);$('notch').setAttribute('fill',ACC[set.accent])}
+
+function conv(kind,v){
+ switch(kind){
+  case'speed':return set.speedU==='mph'?[v*0.621371,'mph',0]:[v,'km/h',0];
+  case'rpm':return[Math.round(v/10)*10,'rpm',0];
+  case'pres':return set.presU==='psi'?[v*0.145038,'psi',1]:set.presU==='bar'?[v/100,'bar',2]:[v,'kPa',0];
+  case'rail':return set.presU==='psi'?[v*14.5038,'psi',0]:set.presU==='bar'?[v,'bar',0]:[v/10,'MPa',1];
+  case'temp':return set.tempU==='F'?[v*1.8+32,'°F',0]:[v,'°C',0];
+  case'maf':return[v,'g/s',0];
+  case'pct':return[v,'%',0];
+  case'volt':return[v,'V',1];
+ }
+}
+function fmt(kind,v){const[c,u,d]=conv(kind,v);let s=c.toFixed(d);if(/^-0(\.0+)?$/.test(s))s=s.slice(1);return[s,u]}
+const tempTxt=c=>fmt('temp',c).join('');
+function warnAt(g){return{clt:set.coolWarn,rpm:set.shift||null,egt:750,trn:120}[g.id]??null}
+
+const range=(a,b,s=1)=>{const r=[];for(let x=a;x<=b;x+=s)r.push(x);return r};
+const SET=[
+ {l:'Speed',k:'speedU',o:['mph','km/h']},
+ {l:'Temperature',k:'tempU',o:['F','C'],f:v=>'°'+v},
+ {l:'Pressure',k:'presU',o:['psi','bar','kPa']},
+ {l:'Brightness',k:'bright',o:range(10,100,10),f:v=>v+'%'},
+ {l:'Night dim',k:'nightDim',o:[true,false],f:v=>v?'On':'Off'},
+ {l:'Coolant warn',k:'coolWarn',o:range(95,115),f:tempTxt},
+ {l:'Shift light',k:'shift',o:[0,...range(2800,4400,200)],f:v=>v?v+' rpm':'Off'},
+ {l:'Accent',k:'accent',o:Object.keys(ACC),f:v=>v[0].toUpperCase()+v.slice(1)},
+ {l:'Sleep after',k:'sleep',o:[15,30,60,120],f:v=>v<60?v+' s':v/60+' min'},
+ {l:'Idle off',k:'idleMin',o:[0,5,10,15,20,30],f:v=>v?v+' min':'Off'},
+ {l:'Idle means',k:'idleWhen',o:['either','engine'],f:v=>v==='either'?'Stopped or off':'Engine off'},
+ {l:'Gauges',sub:1},
+ {l:'Reset peaks',act:'peaks'},
+ {l:'Save and exit',act:'exit'}
+];
+const gaugeItems=()=>[...G.map(g=>({l:g.label,g:g.id})),{l:'Back',act:'back'}];
+
+const ui={mode:'gauge',page:0,menu:'main',sel:0,sy:0,edit:false,anim:{t0:0,dir:1},holdT:null,held:false,toast:null,bootT:0,lastIn:0,noCanT:null,sleepLeft:0,peaks:{},dtcIdx:-1,cSel:0,dtc:{list:[],t:0},taps:[],poT:0,poWhy:'manual',manualOff:false,armed:false,quietT:null,idleS:0};
+const idleCond=()=>can()&&sim.crankT<=0&&(sim.rpm<50||(set.idleWhen==='either'&&sim.v<1));
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const QUIET_MS=8000;
+function logLine(t){const li=document.createElement('li');li.textContent=t;const log=$('log');log.prepend(li);while(log.children.length>8)log.lastChild.remove()}
+const stored=()=>ui.dtc.list.filter(d=>d.type==='stored'),pending=()=>ui.dtc.list.filter(d=>d.type==='pending');
+const pages=()=>G.filter(g=>set.gauges[g.id]);
+const can=()=>sim.ign!=='off';
+const running=()=>sim.ign==='run'&&sim.crankT<=0;
+
+/* ---------- simulation ---------- */
+const RAT=[4.38,2.86,1.92,1.37,1.0,0.82,0.73],FD=3.27,TIRE=2.32;
+const ease=(cur,tgt,k,dt)=>cur+(tgt-cur)*Math.min(1,k*dt);
+function step(dt){
+ const s=sim,t=s.thr/100,g=s.grade/100;
+ if(s.ign==='run'&&s.crankT>0){s.crankT-=dt;s.rpm=230+Math.random()*60;s.volt=10.1+Math.random()*.4;return}
+ const run=running();
+ if(run){const vt=t*195*(1-g*3.5);s.v=Math.max(0,s.v+(vt-s.v)*dt*(vt>s.v?0.16*(1-g*3):0.08))}else s.v=Math.max(0,s.v-dt*8);
+ const wheel=s.v/3.6/TIRE*60;
+ if(run){
+  let r=wheel*RAT[s.gear-1]*FD;
+  if(r>1500+t*1900&&s.gear<7)s.gear++;else if(r<1000+t*900&&s.gear>1)s.gear--;
+  r=wheel*RAT[s.gear-1]*FD;
+  const tgt=s.v<6?720+t*1500:Math.max(720,r+t*220);
+  s.rpm=ease(s.rpm,tgt,6,dt)+(Math.random()-.5)*8;
+  s.load=clamp(12+t*78+g*350*(s.v>5?1:.3),0,100);
+ }else{s.rpm=ease(s.rpm,0,5,dt);s.load=0;s.gear=1}
+ s.boost=ease(s.boost,run?clamp((s.rpm-1100)/1600)*s.load/100*145:0,1.8,dt);
+ s.rail=ease(s.rail,run?280+s.load/100*1150*(.55+s.rpm/5000*.6):0,4,dt);
+ s.maf=run?3*s.rpm/120*1.18*(1+s.boost/101)*.9*(1-.4*(1-s.load/100)):0;
+ const ct=run?(s.fCool?116:88+s.load*.05):s.amb;
+ s.clt=ease(s.clt,ct,s.clt>ct&&!s.fCool&&run?.03:run?.006+s.load*.00008:.0015,dt);
+ s.iat=ease(s.iat,s.amb+s.boost*.1+(run&&s.v<15?8:0),.05,dt);
+ s.egt=ease(s.egt,run?170+s.load*5.2+(s.regen?180:0):s.amb,run?.5:.02,dt);
+ s.trn=ease(s.trn,run?72+s.load*.35+g*350:s.amb,.004,dt);
+ s.volt=ease(s.volt,run?(s.fChg?11.7:14.1)+(Math.random()-.5)*.05:s.ign==='on'?12.3:12.5,2,dt);
+ if(run){s.fuel=Math.max(0,s.fuel-s.maf*dt*.00002);s.soot=s.regen?Math.max(0,s.soot-dt*.6):Math.min(100,s.soot+dt*.004*s.load/50);if(s.regen&&s.soot<4)s.regen=false}
+ for(const code in FAULTS){if(FAULTS[code](s)){s.ft[code]=(s.ft[code]||0)+dt;if(s.ft[code]>=4)addDtc(code,'pending');if(s.ft[code]>=20)addDtc(code,'stored')}else s.ft[code]=0}
+}
+
+/* ---------- inputs ---------- */
+let bezA=0;
+function act(type,d=0){
+ const now=performance.now();ui.lastIn=now;ui.idleS=0;
+ if(ui.mode==='idleoff'){ui.mode='gauge';return'Woke manually from idle screen-off'}
+ if(ui.mode==='off'){const m=ui.manualOff;boot(now);ui.noCanT=null;ui.manualOff=false;return m?'Woke manually before the next drive':'Woke the display'}
+ if(ui.mode==='boot')return'Ignored while booting';
+ if(ui.mode==='poweroff'){if(type==='rot'){ui.mode='gauge';ui.taps=[];return'Power-off cancelled'}return'Turn the knob to cancel'}
+ if(ui.mode==='gauge'){
+  const P=pages();
+  if(type==='tap'){ui.taps=ui.taps.filter(t=>now-t<1500);ui.taps.push(now);if(ui.taps.length>=4){ui.taps=[];ui.mode='poweroff';ui.poT=now;ui.poWhy='manual';return'Four taps: powering off in 3 s'}}
+  if(type==='rot'){ui.page=(ui.page+d+P.length)%P.length;ui.anim={t0:now,dir:d};ui.dtcIdx=-1;return'Gauge: '+P[ui.page].label}
+  if(P[ui.page].type==='dtc'&&can()){
+   const L=ui.dtc.list;
+   if(type==='tap'){if(!L.length)return'No codes to show';ui.dtcIdx=ui.dtcIdx+1>=L.length?-1:ui.dtcIdx+1;ui.anim={t0:now,dir:1};return ui.dtcIdx<0?'Code summary':'Code '+L[ui.dtcIdx].code}
+   if(type==='hold'&&L.length){ui.mode='confirm';ui.cSel=0;return'Asked to clear codes'}
+  }
+  if(type==='tap'){const g=P[ui.page];if(g.type)return'Nothing to reset here';delete ui.peaks[g.id];toast('Peak reset');return'Peak reset: '+g.label}
+  if(type==='hold'){ui.mode='settings';ui.menu='main';ui.sel=0;ui.sy=0;ui.edit=false;return'Opened settings'}
+ }
+ if(ui.mode==='confirm'){
+  if(type==='rot'){ui.cSel=clamp(ui.cSel+d,0,1);return ui.cSel?'Choice: clear':'Choice: cancel'}
+  if(type==='hold'||(type==='tap'&&!ui.cSel)){ui.mode='gauge';return'Cancelled, codes kept'}
+  if(type==='tap'){sim.dtc=[];sim.ft={};ui.dtc.list=[];ui.dtcIdx=-1;ui.mode='gauge';toast('Codes cleared');return'Sent mode 04: codes cleared'}
+ }
+ if(ui.mode==='settings'){
+  const items=ui.menu==='main'?SET:gaugeItems(),it=items[ui.sel];
+  if(type==='hold'){ui.mode='gauge';ui.edit=false;save();toast('Saved');return'Saved and closed settings'}
+  if(type==='rot'){
+   if(ui.edit){const i=it.o.indexOf(set[it.k]);set[it.k]=it.o[clamp(i+d,0,it.o.length-1)];save();return it.l+': '+(it.f?it.f(set[it.k]):set[it.k])}
+   ui.sel=clamp(ui.sel+d,0,items.length-1);return'Moved to '+items[ui.sel].l}
+  if(type==='tap'){
+   if(it.o){ui.edit=!ui.edit;save();return(ui.edit?'Editing ':'Set ')+it.l}
+   if(it.sub){ui.menu='gauges';ui.sel=0;ui.sy=0;return'Opened gauge list'}
+   if(it.g){const on=!set.gauges[it.g];if(!on&&pages().length<2){toast('Keep one gauge');return'Kept the last gauge on'}set.gauges[it.g]=on;ui.page=0;save();return it.l+(on?' on':' off')}
+   if(it.act==='back'){ui.menu='main';ui.sel=SET.findIndex(x=>x.sub);ui.sy=ui.sel;return'Back to settings'}
+   if(it.act==='peaks'){ui.peaks={};toast('Peaks cleared');return'Cleared all peaks'}
+   if(it.act==='exit'){ui.mode='gauge';ui.edit=false;save();toast('Saved');return'Saved and closed settings'}
+  }
+ }
+ return'';
+}
+function input(type,d,label){
+ const r=act(type,d);
+ const li=document.createElement('li');li.textContent=label+(r?' → '+r:'');
+ const log=$('log');log.prepend(li);while(log.children.length>8)log.lastChild.remove();
+}
+function rot(d){bezA+=d*15;$('kn').style.transform=`rotate(${bezA}deg)`;input('rot',d,d>0?'Turn right':'Turn left')}
+function boot(now){ui.mode='boot';ui.bootT=now;ui.page=0;ui.dtc.t=0;ui.dtcIdx=-1}
+function toast(t){ui.toast={t,until:performance.now()+1300}}
+
+const dev=$('dev'),bez=$('bez'),cv=$('scr');
+let wAcc=0;
+dev.addEventListener('wheel',e=>{e.preventDefault();wAcc+=e.deltaMode===1?e.deltaY*40:e.deltaY;if(Math.abs(wAcc)>=60){rot(Math.sign(wAcc));wAcc=0}},{passive:false});
+let dragA=null,dAcc=0;
+const angOf=e=>{const r=bez.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
+bez.addEventListener('pointerdown',e=>{bez.setPointerCapture(e.pointerId);dragA=angOf(e);dAcc=0});
+bez.addEventListener('pointermove',e=>{if(dragA==null)return;const a=angOf(e);dAcc+=((a-dragA+540)%360)-180;dragA=a;while(Math.abs(dAcc)>=15){const d=Math.sign(dAcc);dAcc-=d*15;rot(d)}});
+const endDrag=()=>{dragA=null};
+bez.addEventListener('pointerup',endDrag);bez.addEventListener('pointercancel',endDrag);
+
+let holdTimer=null;
+function pressStart(){ui.holdT=performance.now();ui.held=false;clearTimeout(holdTimer);holdTimer=setTimeout(()=>{ui.held=true;ui.holdT=null;input('hold',0,'Hold')},700)}
+function pressEnd(cancel){clearTimeout(holdTimer);if(!cancel&&!ui.held&&ui.holdT!=null)input('tap',0,'Tap');ui.holdT=null}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);pressStart()});
+cv.addEventListener('pointerup',()=>pressEnd(false));
+cv.addEventListener('pointercancel',()=>pressEnd(true));
+$('bL').onclick=()=>rot(-1);$('bR').onclick=()=>rot(1);
+$('bT').onclick=()=>input('tap',0,'Tap');$('bH').onclick=()=>input('hold',0,'Hold');
+let keyHeld=false;
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,select,textarea'))return;
+ if(e.key==='ArrowRight'){e.preventDefault();rot(1)}
+ else if(e.key==='ArrowLeft'){e.preventDefault();rot(-1)}
+ else if((e.key==='Enter'||e.key===' ')&&!e.repeat&&!e.target.closest('button,summary')){e.preventDefault();keyHeld=true;pressStart()}
+});
+document.addEventListener('keyup',e=>{if((e.key==='Enter'||e.key===' ')&&keyHeld){keyHeld=false;pressEnd(false)}});
+
+/* ---------- car panel ---------- */
+function syncPanel(){
+ document.querySelectorAll('#ign button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===sim.ign));
+ document.querySelectorAll('#warp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===sim.warp));
+ $('thr').value=sim.thr;$('thrO').textContent=sim.thr+'%';
+ $('grade').value=sim.grade;$('gradeO').textContent=sim.grade+'%';
+ $('lights').checked=sim.lights;
+}
+function setIgn(v){if(v==='run'&&sim.ign!=='run')sim.crankT=1.2;sim.ign=v;syncPanel()}
+$('ign').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setIgn(b.dataset.v)});
+$('warp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sim.warp=+b.dataset.v;syncPanel()}});
+$('thr').oninput=e=>{sim.thr=+e.target.value;syncPanel()};
+$('grade').oninput=e=>{sim.grade=+e.target.value;syncPanel()};
+$('lights').onchange=e=>{sim.lights=e.target.checked};
+const SCEN={
+ cold:()=>{Object.assign(sim,{amb:2,clt:2,iat:2,trn:2,egt:2,v:0,thr:0,grade:0,fCool:false,fChg:false,regen:false});sim.ign='off';setIgn('run')},
+ city:()=>Object.assign(sim,{thr:22,grade:0,fCool:false,fChg:false}),
+ hwy:()=>{Object.assign(sim,{thr:45,grade:0,fCool:false,fChg:false});if(sim.clt<70)sim.clt=85},
+ tow:()=>Object.assign(sim,{thr:88,grade:6}),
+ hot:()=>{Object.assign(sim,{fCool:true,thr:60,grade:3});sim.clt=Math.max(sim.clt,99)},
+ batt:()=>Object.assign(sim,{fChg:true}),
+ regen:()=>{Object.assign(sim,{soot:80,regen:true,thr:40});if(!set.gauges.dpf){set.gauges.dpf=true;save();toast('DPF gauge on')}},
+ egr:()=>{addDtc('P0401','stored');addDtc('P2263','pending');ui.dtc.t=0},
+ park:()=>{Object.assign(sim,{thr:0,grade:0});setIgn('off')}
+};
+$('scen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;if(k!=='park'&&k!=='cold'&&sim.ign!=='run')setIgn('run');SCEN[k]();syncPanel()});
+
+const tb=$('pidT');
+tb.innerHTML=G.filter(g=>!g.type).map(g=>`<tr><td>${g.label}</td><td class="pid">${g.pid}</td><td class="n" id="pv-${g.id}"></td><td>${g.mb?'<span class="mb">Mercedes</span>':'<span class="std">Standard</span>'}</td></tr>`).join('')+
+ '<tr><td>Check-engine light</td><td class="pid">01 01</td><td class="n" id="pv-mil"></td><td><span class="std">Standard</span></td></tr>'+
+ '<tr><td>Trouble codes</td><td class="pid">03 · 07</td><td class="n" id="pv-dtc"></td><td><span class="std">Standard</span></td></tr>'+
+ '<tr><td>Clear codes</td><td class="pid">04</td><td class="n">on confirm</td><td><span class="std">Standard</span></td></tr>';
+function table(){
+ G.forEach(g=>{if(g.type)return;$('pv-'+g.id).textContent=can()?fmt(g.kind,g.get(sim)).join(' '):'no reply'});
+ $('pv-mil').textContent=can()?(stored().length?'On':'Off'):'no reply';
+ $('pv-dtc').textContent=can()?`${stored().length} stored, ${pending().length} pending`:'no reply';
+ const st=sim.ign==='off'?'Ignition off, no CAN traffic':sim.crankT>0?'Cranking':sim.ign==='on'?'Ignition on, engine off':`Running in gear ${sim.gear} at ${fmt('speed',sim.v).join(' ')}`;
+ const off=ui.manualOff?(ui.armed?'off, wakes on next drive':'off, waiting for the car to shut down'):'asleep';
+ const gz=ui.idleS>0&&set.idleMin?'idle '+mmss(ui.idleS)+' of '+set.idleMin+':00':'showing gauges';
+ $('status').textContent=st+' · display '+({off,boot:'booting',gauge:gz,settings:'in settings',confirm:'asking to clear codes',poweroff:'powering off',idleoff:'screen off (idle), still watching CAN'}[ui.mode]);
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(set,null,2));$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked, select the text'}setTimeout(()=>$('copy').textContent='Copy JSON',1600)};
+$('reset').onclick=()=>{set=JSON.parse(JSON.stringify(DEF));ui.page=0;save();toast('Defaults restored')};
+
+/* ---------- drawing ---------- */
+const PX=2,c=cv.getContext('2d');cv.width=cv.height=240*PX;
+const F=(w,s)=>`${w} ${s}px Montserrat, system-ui, sans-serif`;
+function txt(t,x,y,font,col,al='center'){c.font=font;c.fillStyle=col;c.textAlign=al;c.textBaseline='middle';c.fillText(t,x,y)}
+function arc(r,a,b,w,col,cap='butt'){c.beginPath();c.arc(120,120,r,a,b);c.lineWidth=w;c.strokeStyle=col;c.lineCap=cap;c.stroke()}
+function pill(x,y,w,h,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,h/2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=1.5;c.strokeStyle=stroke;c.stroke()}}
+
+function warnings(){
+ if(!can())return[];const w=[];
+ if(sim.clt>=set.coolWarn)w.push('Coolant '+tempTxt(sim.clt));
+ if(running()&&sim.volt<12.2)w.push('Battery '+sim.volt.toFixed(1)+' V');
+ if(sim.volt>15.2)w.push('Overcharge '+sim.volt.toFixed(1)+' V');
+ if(sim.egt>750)w.push('Exhaust hot');
+ if(sim.trn>120)w.push('Trans hot');
+ if(sim.fuel<10)w.push('Fuel low');
+ return w;
+}
+function drawArcGauge(g,now){
+ const ac=ACC[set.accent],v=g.get(sim),fr=clamp((v-g.min)/(g.max-g.min)),w=warnAt(g),ok=can();
+ const hot=ok&&w!=null&&v>=w;
+ arc(98,A0,A0+SW,12,'#1b222a');
+ if(w!=null){const wf=clamp((w-g.min)/(g.max-g.min));arc(98,A0+SW*wf,A0+SW,12,'rgba(255,77,66,.3)')}
+ for(let i=0;i<=20;i++){const a=A0+SW*i/20,m=i%5===0,r1=m?76:80;c.beginPath();c.moveTo(120+Math.cos(a)*r1,120+Math.sin(a)*r1);c.lineTo(120+Math.cos(a)*86,120+Math.sin(a)*86);c.lineWidth=m?2:1;c.strokeStyle='#3a4652';c.stroke()}
+ if(ok&&fr>.004)arc(98,A0,A0+SW*fr,12,hot?WARN:ac,'round');
+ const pk=ui.peaks[g.id];
+ if(ok&&pk!=null){const a=A0+SW*clamp((pk-g.min)/(g.max-g.min));c.beginPath();c.moveTo(120+Math.cos(a)*90,120+Math.sin(a)*90);c.lineTo(120+Math.cos(a)*106,120+Math.sin(a)*106);c.lineWidth=2;c.strokeStyle='#f1f3f5';c.stroke()}
+ txt(g.label,120,70,F(600,13),'#8b98a7');
+ const[s,u]=ok?fmt(g.kind,v):['--',conv(g.kind,0)[1]];
+ txt(s,120,120,F(700,s.length>4?42:52),hot?WARN:'#f4f6f8');
+ txt(u,120,156,F(500,15),'#9aa6b2');
+ let l3='';let col='#6f7c89';
+ if(!ok)l3='No CAN data · sleep '+ui.sleepLeft+' s';
+ else if(g.id==='dpf'&&sim.regen){l3='Regen active';col=ac}
+ else if(g.id==='rpm'&&running())l3='Gear '+sim.gear+(pk!=null?' · peak '+fmt(g.kind,pk)[0]:'');
+ else if(pk!=null)l3='Peak '+fmt(g.kind,pk).join(' ');
+ if(l3)txt(l3,120,182,F(500,11),col);
+}
+function drawQuad(){
+ const ok=can(),cells=[['spd',78,86],['rpm',162,86],['bst',78,160],['clt',162,160]];
+ c.strokeStyle='#232b34';c.lineWidth=1;c.beginPath();c.moveTo(120,40);c.lineTo(120,204);c.moveTo(26,123);c.lineTo(214,123);c.stroke();
+ cells.forEach(([id,x,y])=>{const g=GI[id],v=g.get(sim),w=warnAt(g),hot=ok&&w!=null&&v>=w;const[s,u]=ok?fmt(g.kind,v):['--',conv(g.kind,0)[1]];
+  txt(g.label==='Engine speed'?'RPM':g.label,x,y-26,F(600,11),'#8b98a7');txt(s,x,y,F(700,s.length>4?22:28),hot?WARN:'#f4f6f8');txt(u,x,y+21,F(500,11),'#9aa6b2')});
+ if(!ok)txt('No CAN · sleep '+ui.sleepLeft+' s',120,214,F(500,11),'#6f7c89');
+}
+const AMB='#ffb11f',OKG='#5be38a';
+function wrap(t,maxW,font){c.font=font;const out=[];let l='';for(const w of t.split(' ')){const tt=l?l+' '+w:w;if(c.measureText(tt).width>maxW&&l){out.push(l);l=w}else l=tt}if(l)out.push(l);return out}
+function milIcon(x,y,col){c.fillStyle=col;c.fillRect(x-7,y-4,13,8);c.fillRect(x-4,y-7,6,3);c.fillRect(x-11,y-2,4,4);c.fillRect(x+6,y-3,3,6);c.fillRect(x+9,y-1,2,2)}
+function drawDtc(){
+ const ok=can(),L=ui.dtc.list,S=stored().length,Pn=pending().length;
+ if(!ok){arc(98,0,7,3,'#1b222a');txt('Trouble codes',120,70,F(600,13),'#8b98a7');txt('--',120,120,F(700,52),'#f4f6f8');txt('No CAN · sleep '+ui.sleepLeft+' s',120,182,F(500,11),'#6f7c89');return}
+ if(ui.dtcIdx>=L.length)ui.dtcIdx=-1;
+ if(ui.dtcIdx<0){
+  arc(98,0,7,3,S?AMB:L.length?'#3a4652':OKG);
+  txt('Trouble codes',120,62,F(600,13),'#8b98a7');
+  if(!L.length){txt('No codes',120,112,F(700,28),OKG);txt('Check-engine light off',120,142,F(500,12),'#9aa6b2')}
+  else{milIcon(120,88,S?AMB:'#6f7c89');txt(String(S),120,124,F(700,46),S?AMB:'#f4f6f8');txt(S===1?'stored code':'stored codes',120,156,F(500,13),'#9aa6b2');
+   txt(Pn+' pending · light '+(S?'on':'off'),120,176,F(500,11),'#6f7c89');txt('Tap to view · hold to clear',120,196,F(500,11),'#6f7c89')}
+  return}
+ const d=L[ui.dtcIdx],st=d.type==='stored';
+ arc(98,0,7,3,st?AMB:'#3a4652');
+ txt('Code '+(ui.dtcIdx+1)+' of '+L.length,120,52,F(600,12),'#8b98a7');
+ txt(d.code,120,86,F(700,34),st?AMB:'#f4f6f8');
+ const lab=st?'Stored':'Pending';c.font=F(600,11);const w=c.measureText(lab).width+20;
+ pill(120-w/2,106,w,20,st?AMB:null,st?null:'#6f7c89');txt(lab,120,116.5,F(600,11),st?'#2a1a00':'#9aa6b2');
+ wrap(descOf(d.code),168,F(500,13)).slice(0,3).forEach((l,i)=>txt(l,120,146+i*18,F(500,13),'#e9edf1'));
+ txt('Tap for next',120,200,F(500,11),'#6f7c89');
+}
+function drawConfirm(){
+ const ac=ACC[set.accent];
+ arc(98,0,7,3,AMB);
+ txt('Clear codes?',120,66,F(700,18),'#f4f6f8');
+ txt('Turns the light off and also',120,96,F(500,11),'#9aa6b2');
+ txt('resets emissions readiness',120,112,F(500,11),'#9aa6b2');
+ [['Cancel',78],['Clear',162]].forEach(([t,x],i)=>{const on=ui.cSel===i;pill(x-36,138,72,30,on?(i?WARN:ac):'#1a2129',on?null:'#2e3843');txt(t,x,153.5,F(600,13),on?(i?'#fff':'#04202c'):'#9aa6b2')});
+ txt('Turn to choose · tap to confirm',120,192,F(500,11),'#6f7c89');
+}
+function drawPowerOff(now){
+ const p=clamp((now-ui.poT)/3000),left=Math.max(1,Math.ceil(3-(now-ui.poT)/1000));
+ arc(98,A0,A0+SW,6,'#1b222a');arc(98,A0,A0+SW*(1-p),6,'#9aa6b2','round');
+ const idle=ui.poWhy==='idle';
+ txt(idle?'Idle '+set.idleMin+' min':'Powering off',120,74,F(600,14),'#e9edf1');
+ txt(String(left),120,120,F(700,52),'#f4f6f8');
+ txt(idle?'Turn the knob to keep on':'Turn the knob to cancel',120,160,F(500,12),'#9aa6b2');
+ txt(idle?'Back on when you drive':'Wakes on the next drive',120,180,F(500,11),'#6f7c89');
+}
+function drawGauges(now){
+ const P=pages();if(ui.page>=P.length)ui.page=0;const g=P[ui.page];
+ const k=clamp((now-ui.anim.t0)/200),e=1-(1-k)**3;
+ c.save();c.globalAlpha=.25+.75*e;c.translate((1-e)*ui.anim.dir*50,0);
+ g.type==='quad'?drawQuad():g.type==='dtc'?drawDtc():drawArcGauge(g,now);c.restore();
+ if(can()&&stored().length&&g.type!=='dtc')milIcon(120,229,AMB);
+ const n=P.length,x0=120-(n-1)*4.5;
+ if(n>1&&!(g.type==='quad'&&!can()))for(let i=0;i<n;i++){c.beginPath();c.arc(x0+i*9,214,i===ui.page?3:2,0,7);c.fillStyle=i===ui.page?ACC[set.accent]:'#3a4652';c.fill()}
+ if(can()&&set.shift&&sim.rpm>=set.shift&&Math.floor(now/90)%2===0)arc(116,0,7,7,ACC[set.accent]);
+ const W=warnings();
+ if(W.length){const p=(Math.sin(now/180)+1)/2;arc(116,0,7,6,`rgba(255,77,66,${.3+.55*p})`);
+  const t=W[Math.floor(now/1600)%W.length];c.font=F(600,12);const w=c.measureText(t).width+22;pill(120-w/2,34,w,22,WARN);txt(t,120,45.5,F(600,12),'#fff')}
+}
+function drawSettings(){
+ const items=ui.menu==='main'?SET:gaugeItems(),ac=ACC[set.accent];
+ ui.sy+=(ui.sel-ui.sy)*.3;
+ txt(ui.menu==='main'?'Settings':'Gauges',120,26,F(600,12),'#8b98a7');
+ items.forEach((it,i)=>{
+  const d=i-ui.sy;if(Math.abs(d)>2.5)return;
+  const y=120+d*34,half=Math.sqrt(Math.max(0,112*112-(y-120)**2)),xl=120-half+18,xr=120+half-18,cur=i===ui.sel;
+  c.save();c.globalAlpha=clamp(1-Math.abs(d)*.27,.12,1);
+  if(cur)pill(xl-9,y-15,xr-xl+18,30,'#1a2129',ui.edit?ac:'#2e3843');
+  let val='';let vc='#8b98a7';
+  if(it.o){val=it.f?it.f(set[it.k]):set[it.k];if(cur&&ui.edit){val='‹ '+val+' ›';vc=ac}}
+  else if(it.sub)val='›';
+  else if(it.g){val=set.gauges[it.g]?'On':'Off';vc=set.gauges[it.g]?ac:'#6f7c89'}
+  txt(it.l,xl,y,F(cur?600:500,cur?14:13),it.act==='exit'?ac:'#e9edf1','left');
+  if(val)txt(String(val),xr,y,F(600,cur?14:13),vc,'right');
+  c.restore();
+ });
+ txt(ui.edit?'Turn to change · tap to set':'Hold to save and exit',120,216,F(500,11),'#6f7c89');
+}
+function drawStar(cx,cy,R,a){
+ // Same flat shapes the firmware draws: ring bands plus a light and a dark triangle per arm.
+ c.save();c.globalAlpha=a;
+ const ring=(r0,r1,col,s=0,e=360)=>{c.beginPath();c.arc(cx,cy,r0,s*Math.PI/180,e*Math.PI/180);c.arc(cx,cy,r1,e*Math.PI/180,s*Math.PI/180,true);c.closePath();c.fillStyle=col;c.fill()};
+ ring(R,R-2,'#6b737c');ring(R-2,R-6,'#aab1b9');ring(R-3,R-5,'#e6e9ed',200,340);ring(R-6,R-7,'#6b737c');
+ const tipR=R-7,wR=R*0.17,P=(ang,r)=>[cx+Math.cos(ang)*r,cy+Math.sin(ang)*r];
+ for(let i=0;i<3;i++){
+  const arm=(-90+120*i)*Math.PI/180,t=P(arm,tipR),l=P(arm-Math.PI/3,wR),r=P(arm+Math.PI/3,wR);
+  for(const [w,col] of [[l,'#f2f4f6'],[r,'#8d959e']]){c.beginPath();c.moveTo(cx,cy);c.lineTo(...t);c.lineTo(...w);c.closePath();c.fillStyle=col;c.fill()}
+ }
+ c.restore();
+}
+function drawBoot(now){
+ const t=now-ui.bootT,k=clamp(t/2000),e=1-(1-k)**3,fade=clamp(t/700);
+ arc(98,A0,A0+SW,4,'#1b222a');arc(98,A0,A0+SW*e,4,ACC[set.accent],'round');
+ drawStar(120,102,56,fade);
+ c.save();c.globalAlpha=fade;txt('ML320 CDI',120,182,F(600,13),'#f4f6f8');c.restore();
+ txt(can()?'Connecting to CAN…':'Waiting for CAN…',120,204,F(500,10),'#6f7c89');
+}
+function draw(now){
+ c.setTransform(PX,0,0,PX,0,0);c.fillStyle='#000';c.fillRect(0,0,240,240);
+ if(ui.mode==='off'||ui.mode==='idleoff')return;
+ if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else drawSettings();
+ if(ui.holdT!=null){const p=clamp((now-ui.holdT)/700);arc(117,-Math.PI/2,-Math.PI/2+Math.PI*2*p,4,'rgba(255,255,255,.85)','round')}
+ if(ui.toast&&now<ui.toast.until){c.font=F(600,12);const w=c.measureText(ui.toast.t).width+24;pill(120-w/2,186,w,24,'#e9edf1');txt(ui.toast.t,120,198.5,F(600,12),'#0d1013')}
+ const b=set.bright/100*(set.nightDim&&sim.lights?.5:1);
+ if(b<1){c.fillStyle=`rgba(0,0,0,${(1-b)*.88})`;c.fillRect(0,0,240,240)}
+}
+function power(now){
+ if(ui.mode==='poweroff'){if(now-ui.poT>3000){
+  if(ui.poWhy==='idle'){ui.mode='idleoff';logLine('Idle '+set.idleMin+' min → screen off, still watching CAN')}
+  else{ui.mode='off';ui.manualOff=true;ui.armed=false;ui.quietT=null;ui.edit=false;logLine('Display off until the next drive')}}return}
+ if(ui.mode==='idleoff'&&can()&&!idleCond()){ui.mode='gauge';ui.idleS=0;logLine((sim.v>=1?'Driving again':'Engine started')+' → screen back on')}
+ if(ui.mode==='off'){
+  if(ui.manualOff){
+   if(can()){ui.quietT=null;if(ui.armed){boot(now);ui.noCanT=null;ui.manualOff=false;logLine('Car came back on → display woke')}}
+   else{if(ui.quietT==null)ui.quietT=now;if(!ui.armed&&now-ui.quietT>QUIET_MS){ui.armed=true;logLine('CAN quiet → wake armed for next drive')}}
+   return}
+  if(can()){boot(now);ui.noCanT=null}return}
+ if(ui.mode==='boot'){if(now-ui.bootT>2400)ui.mode='gauge';return}
+ if(!can()){if(ui.noCanT==null)ui.noCanT=now;const since=Math.max(ui.noCanT,ui.lastIn),left=set.sleep*1000-(now-since);ui.sleepLeft=Math.max(0,Math.ceil(left/1000));
+  if(left<=0){ui.mode='off';ui.edit=false;ui.manualOff=false;logLine('No CAN traffic → display went to sleep')}}
+ else ui.noCanT=null;
+}
+
+const kn=$('knurl');
+kn.innerHTML=Array.from({length:90},(_,i)=>`<rect x="198" y="6" width="4" height="24" rx="1" fill="${i%2?'#3a4148':'#454d55'}" transform="rotate(${i*4} 200 200)"/>`).join('');
+
+let last=performance.now(),lastT=0;
+function frame(now){
+ let t=Math.min(.1,(now-last)/1000)*sim.warp;last=now;const simDt=t;
+ if(ui.mode==='gauge'&&set.idleMin&&idleCond()){ui.idleS+=simDt;if(ui.idleS>=set.idleMin*60){ui.idleS=0;ui.mode='poweroff';ui.poWhy='idle';ui.poT=now}}else if(ui.mode!=='idleoff')ui.idleS=0;
+ while(t>0){const h=Math.min(t,.05);step(h);t-=h}
+ if(running())G.forEach(g=>{if(!g.type){const v=g.get(sim);if(ui.peaks[g.id]==null||v>ui.peaks[g.id])ui.peaks[g.id]=v}});
+ if(can()&&sim.crankT<=0&&(ui.dtc.t===0||now-ui.dtc.t>5000)){ui.dtc.list=sim.dtc.map(d=>({...d}));ui.dtc.t=now}
+ power(now);draw(now);
+ if(now-lastT>250){table();lastT=now}
+ requestAnimationFrame(frame);
+}
+save();syncPanel();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
