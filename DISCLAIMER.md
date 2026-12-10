@@ -17,6 +17,12 @@ Please read this before building or using anything in this repository.
 - If you build or share your own copy, you can swap the star for a neutral logo. If a trademark
   owner asks for the logo to be removed from this repository, it will be removed.
 
+## License
+
+This project's own work (code, documentation, diagrams and enclosure files) is released under the
+[MIT License](LICENSE). The license does not grant any right to use the trademarks above; anyone
+using them is responsible for doing so lawfully.
+
 ## No warranty
 
 This is a hobby project, shared as it is, **without any warranty**: it may not be fit for any

@@ -39,6 +39,12 @@ $env:PLATFORMIO_WORKSPACE_DIR = "$HOME\.pio-ml320"
 The rear camera firmware (`rearcam-firmware`) stops the build on purpose until its camera pins are
 confirmed. To compile-check it anyway, add `$env:PLATFORMIO_BUILD_FLAGS = '-DCOMPILE_CHECK'`.
 
+## License
+
+The code, documentation, diagrams and enclosure files are released under the [MIT License](LICENSE):
+you can use, change and share them freely, as long as you keep the copyright notice. The license
+does **not** cover the trademarks below, which are not the author's to license.
+
 ## Trademarks and disclaimer
 
 Mercedes-Benz, the three-pointed star, ML320, M-Class, W164 and CDI are trademarks of Mercedes-Benz
