@@ -117,7 +117,7 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
         <button data-s="cold">Cold start</button><button data-s="city">City driving</button><button data-s="hwy">Highway cruise</button>
         <button data-s="tow">Towing uphill</button><button data-s="hot">Overheating</button><button data-s="batt">Weak alternator</button>
         <button data-s="regen">DPF regeneration</button><button data-s="egr">EGR fault codes</button><button data-s="glow">Glow plug fault</button>
-        <button data-s="thermo">Stuck thermostat</button><button data-s="park">Park and walk away</button>
+        <button data-s="thermo">Stuck thermostat</button><button data-s="bus">Open CAN bus</button><button data-s="park">Park and walk away</button>
       </div>
     </div>
 
@@ -271,6 +271,8 @@ const SET=[
  {l:'Idle means',k:'idleWhen',o:['either','engine'],f:v=>v==='either'?'Stopped or off':'Engine off'},
  {l:'Gauges',sub:1},
  {l:'Reset peaks',act:'peaks'},
+ {l:'Car scan',act:'scan'},
+ {l:'Record tool',act:'tool'},
  {l:'Save and exit',act:'exit'}
 ];
 const gaugeItems=()=>[...G.map(g=>({l:g.label,g:g.id})),{l:'Back',act:'back'}];
@@ -325,6 +327,7 @@ function act(type,d=0){
  if(ui.mode==='idleoff'){ui.mode='gauge';return'Woke manually from idle screen-off'}
  if(ui.mode==='off'){const m=ui.manualOff;boot(now);ui.noCanT=null;ui.manualOff=false;return m?'Woke manually before the next drive':'Woke the display'}
  if(ui.mode==='boot')return'Ignored while booting';
+ if(ui.mode==='scan'){if(type==='rot')return'';const S=ui.scan;if(S.phase==='saving')return'Wait for it to finish saving';if(S.phase==='listen'||S.phase==='discover'){scanStop(now);return'Stopping the scan'}ui.mode='gauge';ui.noCanT=null;return'Left the scan, normal gauges back'}
  if(ui.mode==='poweroff'){if(type==='rot'){ui.mode='gauge';ui.taps=[];return'Power-off cancelled'}return'Turn the knob to cancel'}
  if(ui.mode==='gauge'){
   const P=pages();
@@ -354,6 +357,7 @@ function act(type,d=0){
    if(it.sub){ui.menu='gauges';ui.sel=0;ui.sy=0;return'Opened gauge list'}
    if(it.g){const on=!set.gauges[it.g];if(!on&&pages().length<2){toast('Keep one gauge');return'Kept the last gauge on'}set.gauges[it.g]=on;ui.page=0;save();return it.l+(on?' on':' off')}
    if(it.act==='back'){ui.menu='main';ui.sel=SET.findIndex(x=>x.sub);ui.sy=ui.sel;return'Back to settings'}
+   if(it.act==='scan'||it.act==='tool'){save();scanStart(it.act==='tool',now);return it.act==='tool'?'Recording a scan tool (listen only)':'Car scan: listening 60 s, sending nothing'}
    if(it.act==='peaks'){ui.peaks={};toast('Peaks cleared');return'Cleared all peaks'}
    if(it.act==='exit'){ui.mode='gauge';ui.edit=false;save();toast('Saved');return'Saved and closed settings'}
   }
@@ -419,9 +423,10 @@ const SCEN={
  batt:()=>Object.assign(sim,{fChg:true}),
  regen:()=>{Object.assign(sim,{soot:80,regen:true,thr:40});if(!set.gauges.dpf){set.gauges.dpf=true;save();toast('DPF gauge on')}},
  egr:()=>{addDtc('P0401','stored');addDtc('P2263','pending');ui.dtc.t=0},
+ bus:()=>{sim.busOpen=!sim.busOpen;toast(sim.busOpen?'Car traffic visible':'Behind the gateway')},
  park:()=>{Object.assign(sim,{thr:0,grade:0});setIgn('off')}
 };
-$('scen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;if(k!=='park'&&k!=='cold'&&sim.ign!=='run')setIgn('run');SCEN[k]();syncPanel()});
+$('scen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s;if(k!=='park'&&k!=='cold'&&k!=='bus'&&sim.ign!=='run')setIgn('run');SCEN[k]();syncPanel()});
 
 const tb=$('pidT');
 tb.innerHTML=G.filter(g=>!g.type).map(g=>`<tr><td>${g.label}</td><td class="pid">${g.pid}</td><td class="n" id="pv-${g.id}"></td><td>${g.mb?'<span class="mb">Mercedes</span>':'<span class="std">Standard</span>'}</td></tr>`).join('')+
@@ -435,10 +440,62 @@ function table(){
  const st=sim.ign==='off'?'Ignition off, no CAN traffic':sim.crankT>0?'Cranking':sim.ign==='on'?'Ignition on, engine off':`Running in gear ${sim.gear} at ${fmt('speed',sim.v).join(' ')}`;
  const off=ui.manualOff?(ui.armed?'off, wakes on next drive':'off, waiting for the car to shut down'):'asleep';
  const gz=ui.idleS>0&&set.idleMin?'idle '+mmss(ui.idleS)+' of '+set.idleMin+':00':'showing gauges';
- $('status').textContent=st+' · display '+({off,boot:'booting',gauge:gz,settings:'in settings',confirm:'asking to clear codes',poweroff:'powering off',idleoff:'screen off (idle), still watching CAN'}[ui.mode]);
+ $('status').textContent=st+' · display '+({off,boot:'booting',gauge:gz,settings:'in settings',confirm:'asking to clear codes',scan:'running a car scan',poweroff:'powering off',idleoff:'screen off (idle), still watching CAN'}[ui.mode]);
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(set,null,2));$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked, select the text'}setTimeout(()=>$('copy').textContent='Copy JSON',1600)};
 $('reset').onclick=()=>{set=JSON.parse(JSON.stringify(DEF));ui.page=0;save();toast('Defaults restored')};
+
+
+/* ---------- car scan (mirrors scan.cpp) ---------- */
+// The gateway question: by default the W164 OBD port is assumed to be behind the gateway, so
+// listening hears nothing. "Open CAN bus" in Scenarios pretends the car's own traffic is visible.
+const SCAN_LISTEN=60,SCAN_TOOL_MAX=600;
+const SCAN_ECUS=[{id:'7E8',name:'engine',pids:34},{id:'7E9',name:'transmission',pids:6}];
+function scanStart(tool,now){
+ ui.mode='scan';ui.edit=false;ui.menu='main';
+ ui.scan={tool,phase:'listen',t:0,phaseT:0,last:now,frames:0,ids:0,ecus:0,pidsDone:0,pidsTotal:0,save:0,doneT:null,stopped:false,msg:''};
+ logLine(tool?'Record tool: listen-only, up to 10 min':'Car scan started (read only)');
+}
+function scanStop(now){const S=ui.scan;S.stopped=true;if(S.phase==='listen'){S.phase='saving';S.phaseT=0;logLine('Stopped early, saving what was seen')}else if(S.phase==='discover'){S.phase='saving';S.phaseT=0}}
+function scanStep(now){
+ const S=ui.scan,dt=Math.min(.1,(now-S.last)/1000)*sim.warp;S.last=now;S.t+=dt;S.phaseT+=dt;
+ const traffic=can()&&sim.crankT<=0;
+ if(S.phase==='listen'){
+  // Car broadcast (only if the bus is open) and, for Record tool, the scan tool's own requests.
+  if(traffic&&sim.busOpen){S.frames+=Math.round(1900*dt);S.ids=Math.min(46,Math.max(S.ids,Math.round(8+S.phaseT*12)))}
+  if(S.tool&&traffic){S.frames+=Math.round(24*dt);S.ids=Math.max(S.ids,(sim.busOpen?S.ids:0)+Math.min(4,Math.ceil(S.phaseT/3)))}
+  const lim=S.tool?SCAN_TOOL_MAX:SCAN_LISTEN;
+  if(S.phaseT>=lim){S.phase=S.tool?'saving':'discover';S.phaseT=0;
+   if(!S.tool){const eco=traffic||sim.ign==='on'?SCAN_ECUS:[];S.ecus=eco.length;S.pidsTotal=eco.reduce((a,e)=>a+e.pids,0);
+    logLine(S.ecus?'Asking the standard OBD-II questions':'No computer answered 01 00 (ignition off?)')}}
+ }else if(S.phase==='discover'){
+  S.pidsDone=Math.min(S.pidsTotal,Math.floor(S.phaseT/0.18));
+  if(S.pidsDone>=S.pidsTotal&&S.phaseT>(S.pidsTotal*0.18+2.5)){S.phase='saving';S.phaseT=0}
+ }else if(S.phase==='saving'){
+  S.save=clamp(S.phaseT/2);
+  if(S.save>=1){S.phase='done';S.doneT=now;logLine('Saved /'+(S.tool?'tool':'scan')+'.txt and /'+(S.tool?'tool':'scan')+'_frames.csv (F on serial prints them)')}
+ }else if(S.phase==='done'&&now-S.doneT>60000){ui.mode='gauge';ui.noCanT=null;logLine('Scan screen timed out, gauges back')}
+}
+function drawScan(now){
+ const S=ui.scan,ac=ACC[set.accent];
+ let p=0,col=ac,l1='',l2='',l3='';
+ if(S.phase==='listen'){
+  const lim=S.tool?SCAN_TOOL_MAX:SCAN_LISTEN;p=clamp(S.phaseT/lim);
+  l1=S.tool?'Recording':'Listening';l2=S.tool?mmss(S.phaseT):Math.ceil(lim-S.phaseT)+' s';
+  l3=S.frames.toLocaleString()+' frames · '+S.ids+' IDs';
+ }else if(S.phase==='discover'){
+  p=S.pidsTotal?S.pidsDone/S.pidsTotal:0;l1='Asking the car';l2=S.pidsDone+' / '+S.pidsTotal;l3=S.ecus+' computer'+(S.ecus===1?'':'s')+' answered';
+ }else if(S.phase==='saving'){p=S.save;l1='Saving';l2=Math.round(p*100)+'%';l3='Keep the power on'}
+ else{p=1;col=OKG;l1='Saved';l2=S.ids+' IDs';l3=S.tool?S.frames.toLocaleString()+' frames':S.ecus+' computer'+(S.ecus===1?'':'s')+' · '+S.pidsTotal+' PIDs'}
+ arc(106,0,7,4,'#1b222a');
+ if(p>.005)arc(106,-Math.PI/2,-Math.PI/2+Math.PI*2*p,4,col);
+ txt(S.tool?'Record tool':'Car scan',120,58,F(600,13),'#8b98a7');
+ txt(l1,120,88,F(600,17),'#f4f6f8');
+ txt(l2,120,122,F(700,30),'#f4f6f8');
+ txt(l3,120,154,F(500,11),'#9aa6b2');
+ const busy=S.phase!=='done';
+ txt(busy?(S.phase==='saving'?'Please wait':'Tap to stop'):'Tap to exit',120,180,F(500,11),'#6f7c89');
+}
 
 /* ---------- drawing ---------- */
 const PX=2,c=cv.getContext('2d');cv.width=cv.height=240*PX;
@@ -609,7 +666,7 @@ function drawBoot(now){
 function draw(now){
  c.setTransform(PX,0,0,PX,0,0);c.fillStyle='#000';c.fillRect(0,0,240,240);
  if(ui.mode==='off'||ui.mode==='idleoff')return;
- if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else drawSettings();
+ if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else if(ui.mode==='scan')drawScan(now);else drawSettings();
  if(ui.holdT!=null){const p=clamp((now-ui.holdT)/700);arc(117,-Math.PI/2,-Math.PI/2+Math.PI*2*p,4,'rgba(255,255,255,.85)','round')}
  if(ui.toast&&now<ui.toast.until){c.font=F(600,12);const w=c.measureText(ui.toast.t).width+24;pill(120-w/2,186,w,24,'#e9edf1');txt(ui.toast.t,120,198.5,F(600,12),'#0d1013')}
  const b=(set.night?Math.min(set.nightBr,set.bright):set.bright)/100;
@@ -627,6 +684,7 @@ function power(now){
    return}
   if(can()){boot(now);ui.noCanT=null}return}
  if(ui.mode==='boot'){if(now-ui.bootT>2400)ui.mode='gauge';return}
+ if(ui.mode==='scan'){scanStep(now);return}
  if(!can()){if(ui.noCanT==null)ui.noCanT=now;const since=Math.max(ui.noCanT,ui.lastIn),left=set.sleep*1000-(now-since);ui.sleepLeft=Math.max(0,Math.ceil(left/1000));
   if(left<=0){ui.mode='off';ui.edit=false;ui.manualOff=false;logLine('No CAN traffic → display went to sleep')}}
  else ui.noCanT=null;
