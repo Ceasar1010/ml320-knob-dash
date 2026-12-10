@@ -1,0 +1,113 @@
+# Project status
+
+Where the ML320 knob dash is in development, and what's left. Updated December 2026.
+
+> **Where we are now:** all the software for the main dash is written and tested in the
+> simulator. **Next is the first hardware test:** run the firmware on the real display on the bench,
+> then wire it to the car.
+
+The project is built in three phases, one at a time. Each phase has to work in the car before the
+next one starts:
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | **Main dash**: gauges, warnings and trouble codes from the OBD-II port | 🔄 In progress: hardware testing next |
+| 2 | **Backup camera**: a Wi-Fi camera on the reverse lights, shown on the dash | ⏸️ Software written, waits for phase 1 |
+| 3 | **Android companion app**: trouble code details and history over Bluetooth | ⬜ Not started |
+
+Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not started
+
+---
+
+## Phase 1: Main dash 🔄
+
+### 1.1 Design and simulator ✅
+- [x] Pick the hardware: Elecrow CrowPanel 1.28" round rotary display (ESP32-S3) and an
+      SN65HVD230 CAN module
+- [x] Browser simulator of the whole interface (`knob-dash-sim/`), with a simulated car,
+      scenarios and a reboot button
+- [x] Screen layout: an overview laid out like a car cluster (tach sweep, large speed, RPM, boost and
+      coolant bars), single-gauge pages, a trouble codes page, a glow plugs page and settings
+- [x] Boot screen
+
+### 1.2 Firmware ✅
+- [x] OBD-II over CAN (500 kbit/s, standard read requests only)
+- [x] Gauges: speed, RPM, boost, coolant, rail pressure, intake air, air flow, load, battery, fuel
+      level, with peak values
+- [x] Warnings: coolant, battery, overcharge, low fuel; shift light (earlier and in blue while cold)
+- [x] Trouble codes: read stored and pending codes, OM642-specific hints, clear with an on-screen
+      confirmation
+- [x] Glow plug status from trouble codes (cylinders 1–6 and the glow module)
+- [x] Notices: warming up, thermostat check, DPF regeneration
+- [x] Night mode, accent colours, units (mph/km/h, °F/°C, psi/bar/kPa)
+- [x] Power: deep sleep when the car is off, wake on the next drive, idle screen-off, four-tap off
+- [x] Demo mode for bench testing without a car
+- [x] **Car scan**: a read-only survey of what the car reports, saved to the dash's flash
+- [x] Board pins filled in for the CrowPanel, and the firmware compiles
+
+### 1.3 Enclosure 🔄
+- [x] Designed: display pod, adapter ring with M3 heat-set inserts, OBD box and lid (`case/`)
+- [ ] Print the parts
+- [ ] Test-fit in the car, then adjust
+
+### 1.4 Wiring 🔄
+- [x] Wiring diagram: OBD pin 16 → 2 A fuse → 1N5819 diode → P6KE18A TVS diode → 5 V buck
+      converter; CAN module powered from the display's UART plug through an AMS1117-3.3 regulator
+- [ ] Build the power and CAN harness
+- [ ] Check 5.0 V and 3.3 V with a multimeter before connecting the display
+
+### 1.5 Hardware tests ⬅️ **next**
+- [ ] **Bench test in demo mode**: boot screen, gauges, knob, touch, settings, brightness
+- [ ] First car connection (`DEMO_MODE 0`): live speed, RPM and coolant
+- [ ] Run the car scan and review the dump: which values and modules the car exposes
+- [ ] Sleep test: the dash sleeps when the car is off, and its sleep current is acceptable
+
+### 1.6 Features that depend on the car scan ⬜
+- [ ] Trip meters A and B
+- [ ] Fuel economy: engine fuel rate if the car supports it, otherwise per-tank from fill-ups
+- [ ] Extra gauges the car scan reveals (for example oil temperature, exhaust temperature, DPF,
+      gear)
+
+---
+
+## Phase 2: Backup camera ⏸️
+
+A separate ESP32-S3 camera board at the rear, powered by the reverse lights. Selecting reverse
+turns it on, it makes its own Wi-Fi network, and the dash switches to the camera view by itself.
+Leaving reverse turns it off and the gauges come back.
+
+- [x] Camera firmware (`rearcam-firmware/`): 240×240 JPEG stream over its own Wi-Fi network
+- [x] Dash side: receiver, automatic switch to the camera view, parking guide lines, settings
+- [x] Simulator: Drive / Reverse selector with a camera view
+- [x] Camera board chosen: ESP32-S3 CAM with an OV3660 camera
+- [ ] Confirm the board's camera pin map
+- [ ] Bench test: camera and dash together
+- [ ] Housing for the camera (3D-printed, weatherproof)
+- [ ] Wiring to the reverse light circuit (fuse, diode, TVS diode, 5 V converter)
+- [ ] Fit to the car and check the viewing angle; a 160° lens if the standard one is too narrow
+
+---
+
+## Phase 3: Android companion app ⬜
+
+- [ ] Dash: send trouble codes and car details over Bluetooth LE
+- [ ] App: look each code up for this exact car (2006 ML320 CDI, OM642) and show likely causes
+      and fixes
+- [ ] App: history of when codes appeared and were cleared
+- [ ] Later: trip and fuel economy history, car scan data
+
+---
+
+## After all three phases
+
+- [ ] Full build guide (PDF): parts list, wiring diagrams, 3D-printed parts, and every screen and
+      setting
+
+## Design rules
+
+- **Read-only on the car.** The dash reads data and may clear trouble codes after an on-screen
+  confirmation. It never changes coding or settings in any of the car's modules.
+- **The dash works on its own.** The camera and the app add to it, but the dash never depends on
+  them.
+
+See [ROADMAP.md](ROADMAP.md) for the technical notes behind each item.

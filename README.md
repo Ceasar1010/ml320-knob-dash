@@ -2,8 +2,13 @@
 
 A round 1.28" ESP32-S3 rotary-knob display used as an OBD-II dash for a 2006 Mercedes ML320 CDI (W164).
 
+**Project status:** see [STATUS.md](STATUS.md) for where development is and what's left.
+
 - `ml320-dash-firmware/`: PlatformIO firmware. See its README for setup, the demo mode and in-car steps.
 - `knob-dash-sim/`: a browser simulator of the same interface. Open `index.html`.
+- `rearcam-firmware/`: the optional Wi-Fi backup camera (phase 2).
+- `case/`: the 3D-printed enclosure.
+- [ROADMAP.md](ROADMAP.md): technical notes for planned features.
 
 ## Build
 
