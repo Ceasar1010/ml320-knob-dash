@@ -1,5 +1,7 @@
 # Project status
 
+> Anything not yet tested in the car may change. See [DISCLAIMER.md](DISCLAIMER.md) for the trademark notice, safety and no-warranty terms.
+
 Where the ML320 knob dash is in development, and what's left. Updated December 2026.
 
 > **Where we are now:** all the software for the main dash is written and tested in the

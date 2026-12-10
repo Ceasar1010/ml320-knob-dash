@@ -1,6 +1,11 @@
 # ML320 knob dash
 
-A round 1.28" ESP32-S3 rotary-knob display used as an OBD-II dash for a 2006 Mercedes ML320 CDI (W164).
+A round 1.28" ESP32-S3 rotary-knob display used as an OBD-II dash for a 2006 Mercedes-Benz ML320 CDI (W164).
+
+> [!WARNING]
+> **Still in development.** The firmware compiles and the interface runs in the simulator, but the
+> hardware has **not yet been built or tested in a car**. Wiring, parts and enclosure are tentative,
+> pending testing. Read [DISCLAIMER.md](DISCLAIMER.md) before building anything.
 
 **Project status:** see [STATUS.md](STATUS.md) for where development is and what's left.
 
@@ -8,7 +13,15 @@ A round 1.28" ESP32-S3 rotary-knob display used as an OBD-II dash for a 2006 Mer
 - `knob-dash-sim/`: a browser simulator of the same interface. Open `index.html`.
 - `rearcam-firmware/`: the optional Wi-Fi backup camera (phase 2).
 - `case/`: the 3D-printed enclosure.
+- `docs/`: wiring diagrams and the build guide.
 - [ROADMAP.md](ROADMAP.md): technical notes for planned features.
+
+## Documentation
+
+- **[Build and user guide (PDF)](docs/ML320-Knob-Dash-Guide.pdf)**: parts list with specs, assembly,
+  wiring, and how to use every screen and setting. Preliminary: sections still under development are
+  marked as such.
+- **[Wiring](docs/WIRING.md)**: diagrams and connection tables. Tentative, pending testing.
 
 ## Build
 
@@ -23,5 +36,15 @@ If that happens, point PlatformIO at a short folder first:
 $env:PLATFORMIO_WORKSPACE_DIR = "$HOME\.pio-ml320"
 ```
 
-Until the board's pins are filled in, `include/config.h` stops the build on purpose.
-To compile-check without them, add `$env:PLATFORMIO_BUILD_FLAGS = '-DCOMPILE_CHECK'`.
+The rear camera firmware (`rearcam-firmware`) stops the build on purpose until its camera pins are
+confirmed. To compile-check it anyway, add `$env:PLATFORMIO_BUILD_FLAGS = '-DCOMPILE_CHECK'`.
+
+## Trademarks and disclaimer
+
+Mercedes-Benz, the three-pointed star, ML320, M-Class, W164 and CDI are trademarks of Mercedes-Benz
+Group AG and do not belong to the author. This is an independent hobby project, **not affiliated
+with, endorsed or sponsored by Mercedes-Benz Group AG**. The star on the boot screen only identifies
+the car the project was built for. All other trademarks belong to their respective owners.
+
+Provided **without warranty**: build and use it at your own risk. Full notice, including vehicle
+safety: [DISCLAIMER.md](DISCLAIMER.md).

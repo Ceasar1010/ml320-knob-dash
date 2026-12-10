@@ -6,7 +6,7 @@ trouble codes, four-tap power-off, idle-off and sleep behaviour.
 
 ## Status
 
-- Written, **not yet compiled or run**. Expect a round of small fixes on the first build.
+- **Compiles**, but **not yet run on the real board**. Expect a round of small fixes on the first hardware test.
 - Board: **Elecrow CrowPanel 1.28" HMI ESP32 Rotary Display** (silkscreen "ESP32 Display 1.28 V1.1",
   ESP32-S3R8, GC9A01 240x240, CST816D touch). Pins in `include/config.h` come from Elecrow's example code.
 - Pressing the knob works like touching the screen: press to tap, press and hold for settings.

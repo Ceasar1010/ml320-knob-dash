@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ML320 Knob Dash: Build and User Guide</title>
+<style>
+@page { size: Letter; margin: 16mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1f2328; margin: 0; }
+h1 { font-size: 20pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 3px solid #1f6feb; break-before: page; }
+h1.first { break-before: avoid; }
+h2 { font-size: 13.5pt; margin: 18px 0 6px; color: #0b3d91; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 14px 0 4px; break-after: avoid; }
+p { margin: 5px 0 7px; }
+ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+li { margin: 2px 0; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid #d0d7de; padding: 4px 6px; vertical-align: top; text-align: left; }
+th { background: #f0f3f6; }
+code, .k { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f0f3f6; padding: 0 3px; border-radius: 3px; }
+pre { font-family: Consolas, monospace; font-size: 9pt; background: #f6f8fa; border: 1px solid #d0d7de; padding: 6px 8px; border-radius: 4px; white-space: pre-wrap; }
+.box { border-radius: 6px; padding: 8px 12px; margin: 8px 0 10px; break-inside: avoid; }
+.box b.t { display: block; margin-bottom: 2px; }
+.warn { background: #fff4d6; border: 1px solid #d4a017; }
+.dev { background: #fde8e8; border: 1px solid #c93c3c; }
+.info { background: #e8f1fd; border: 1px solid #5b8fd6; }
+.ok { background: #e7f6ea; border: 1px solid #4a9a5a; }
+.badge { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+.b-sel { background: #e8f1fd; color: #0b3d91; }
+.b-ten { background: #fff4d6; color: #7a5600; }
+.b-dev { background: #fde8e8; color: #8a1f1f; }
+.b-plan { background: #eceff2; color: #57606a; }
+.b-done { background: #e7f6ea; color: #1e6b2e; }
+.fig { text-align: center; margin: 8px 0 12px; break-inside: avoid; }
+.fig img { max-width: 100%; }
+.fig .cap { font-size: 9pt; color: #57606a; margin-top: 3px; }
+.shots { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0; }
+.shot { width: 31%; text-align: center; break-inside: avoid; }
+.shot img { width: 100%; max-width: 200px; border-radius: 50%; background: #000; }
+.shot .cap { font-size: 8.5pt; color: #57606a; }
+.side { display: flex; gap: 14px; align-items: flex-start; break-inside: avoid; }
+.side img { width: 170px; border-radius: 50%; flex: none; }
+.cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover h0 { font-size: 30pt; font-weight: 800; display: block; }
+.cover .sub { font-size: 14pt; color: #57606a; margin: 8px 0 22px; }
+.cover img { width: 210px; margin: 0 auto 18px; border-radius: 50%; }
+.toc { columns: 2; font-size: 10pt; }
+.toc div { break-inside: avoid; margin: 2px 0; }
+.small { font-size: 9pt; color: #57606a; }
+.step { counter-increment: step; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <img src="img/overview.png" alt="">
+  <h0>ML320 Knob Dash</h0>
+  <div class="sub">Build and user guide<br>A round OBD-II display for the 2006 Mercedes-Benz ML320 CDI (W164)</div>
+  <div class="box dev" style="text-align:left;max-width:150mm;margin:0 auto">
+    <b class="t">Preliminary edition: December 2026</b>
+    This project is <b>still in development</b>. The firmware compiles and the whole interface runs in the
+    simulator, but <b>the hardware has not yet been built or tested in a car</b>. Every section marked
+    <span class="badge b-ten">TENTATIVE</span> or <span class="badge b-dev">UNDER DEVELOPMENT</span> may not be
+    accurate and may not reflect the final design. Check every connection with a multimeter before powering anything.
+  </div>
+  <p class="small" style="margin-top:18px">Mercedes-Benz, the three-pointed star, ML320, M-Class, W164 and CDI are trademarks of
+  Mercedes-Benz Group AG. This is an independent hobby project, not affiliated with, endorsed or sponsored by
+  Mercedes-Benz Group AG. See section 1.</p>
+</section>
+
+<!-- ============================ CONTENTS ============================ -->
+<h1>Contents</h1>
+<div class="toc">
+  <div>1. Trademarks, disclaimer and safety</div>
+  <div>2. What it is and how it works</div>
+  <div>3. Development status</div>
+  <div>4. Parts list</div>
+  <div>5. Tools and supplies</div>
+  <div>6. Software setup and first upload</div>
+  <div>7. Bench test (demo mode)</div>
+  <div>8. Printing the enclosure</div>
+  <div>9. Wiring</div>
+  <div>10. Assembly</div>
+  <div>11. Installing in the car and first drive</div>
+  <div>12. Using the dash: controls</div>
+  <div>13. Using the dash: screens</div>
+  <div>14. Warnings, notices and the shift light</div>
+  <div>15. Settings</div>
+  <div>16. Power, sleep and turning it off</div>
+  <div>17. Car scan and Record tool</div>
+  <div>18. Rear camera (under development)</div>
+  <div>19. Android companion app (planned)</div>
+  <div>20. Troubleshooting</div>
+  <div>21. Reference</div>
+</div>
+
+<h2>How to read the status labels</h2>
+<table>
+<tr><th style="width:24%">Label</th><th>Meaning</th></tr>
+<tr><td><span class="badge b-done">DONE</span></td><td>Written and checked (in the simulator or by compiling). Not yet proven on real hardware unless stated.</td></tr>
+<tr><td><span class="badge b-sel">SELECTED</span></td><td>The part chosen for the prototype. Not yet tested in the car.</td></tr>
+<tr><td><span class="badge b-ten">TENTATIVE</span></td><td>The current plan, pending testing. It may be wrong and may change.</td></tr>
+<tr><td><span class="badge b-dev">UNDER DEVELOPMENT</span></td><td>Being worked on. It may not be accurate or reflect the final design.</td></tr>
+<tr><td><span class="badge b-plan">PLANNED</span></td><td>Not started yet.</td></tr>
+</table>
+
+<!-- ============================ 1 ============================ -->
+<h1>1. Trademarks, disclaimer and safety</h1>
+
+<h2>Trademarks</h2>
+<ul>
+<li><b>Mercedes-Benz</b>, <b>Mercedes</b>, the <b>three-pointed star</b> logo, and the model names <b>ML320</b>,
+<b>M-Class</b>, <b>W164</b> and <b>CDI</b> are trademarks of <b>Mercedes-Benz Group AG</b>. They do not belong to
+the author of this project.</li>
+<li>The star drawn on the boot screen is shown only to identify the car the project was built for. It is
+<b>not</b> an official Mercedes-Benz logo file, and its use does not mean that Mercedes-Benz Group AG has made,
+approved, endorsed or sponsored this project.</li>
+<li>Other names used in this guide, such as Elecrow and CrowPanel, Seeed Studio, Espressif and ESP32, belong
+to their respective owners and are used only to identify parts.</li>
+<li><b>This project is independent and not affiliated with Mercedes-Benz Group AG or any of its subsidiaries
+or dealers.</b></li>
+<li>If you build your own copy, you can swap the star for a neutral logo.</li>
+</ul>
+
+<h2>No warranty</h2>
+<p>This is a hobby project, shared as it is, <b>without any warranty</b>: it may not be fit for any purpose,
+complete, or free of errors. To the extent allowed by law, the author is not liable for any damage to vehicles,
+equipment or property, injury, data loss, fines, or any other loss that comes from building, installing or
+using it. <b>You build and use it at your own risk.</b></p>
+
+<h2>Vehicle safety</h2>
+<ul>
+<li><b>Don't operate the dash while driving.</b> Set it up while parked.</li>
+<li>Mount it where it <b>doesn't block your view, an airbag, or any control</b>, and where it can't come loose in a
+sudden stop or a crash.</li>
+<li>Displays, cameras and OBD-II devices may be regulated where you live. <b>Check your local laws.</b></li>
+<li>The dash is a <b>secondary display only</b>. It does not replace the car's instruments, warning lights or
+mirrors, and the backup camera does not replace looking behind you.</li>
+<li>Clearing trouble codes turns off the check-engine light and resets emissions readiness. It doesn't fix the
+cause, and it may matter for emissions inspections.</li>
+<li>Anything plugged into the OBD-II port uses a little battery power while the car is off. Measure the sleep
+current (section 11) before leaving it plugged in for long periods.</li>
+<li>Work on car wiring at your own risk, with the fuse shown in the wiring diagram.</li>
+</ul>
+
+<h2>What the dash does to the car</h2>
+<p>The dash is designed to be <b>read-only</b>. It reads data with standard OBD-II requests and can clear trouble
+codes after an on-screen confirmation. It never writes coding or settings to any of the car's modules.</p>
+
+<!-- ============================ 2 ============================ -->
+<h1>2. What it is and how it works</h1>
+<div class="side">
+<img src="img/overview.png" alt="">
+<div>
+<p>The ML320 Knob Dash is a small round display (1.28 inches, 240&times;240 pixels) with a rotary knob around its
+edge. It plugs into the car's <b>OBD-II diagnostic port</b> and shows live engine data: speed, RPM, boost,
+coolant temperature and more, along with warnings, trouble codes and glow plug faults.</p>
+<p>It was built for a 2006 Mercedes-Benz ML320 CDI (W164) with the OM642 diesel engine. It uses only standard
+OBD-II requests, so most of it should work on other cars that use CAN-bus OBD-II (most cars from 2008 on, and
+many earlier), but it is only being developed and tested on the ML320.</p>
+</div>
+</div>
+
+<h2>How the pieces fit together</h2>
+<ol>
+<li><b>OBD-II plug.</b> Plugs into the car's diagnostic port. It provides +12 V and ground, and the two CAN-bus
+wires (CAN-H and CAN-L) the car's computers talk on.</li>
+<li><b>OBD box.</b> A small printed box near the port. It holds a fuse, a protection diode, a surge suppressor (TVS
+diode) and a buck converter that turns the car's 12 V into a steady 5 V.</li>
+<li><b>4-wire cable.</b> Carries 5 V, ground, CAN-H and CAN-L up to the display.</li>
+<li><b>Display pod.</b> A printed cup on the back of the display. It holds a <b>CAN transceiver module</b>
+(which translates the car's CAN signals for the display's processor) and a small <b>3.3 V regulator</b> for it.</li>
+<li><b>Display.</b> An Elecrow CrowPanel 1.28" rotary display with an ESP32-S3 processor. The firmware in this
+project asks the car for data about 10 times a second and draws the screens.</li>
+<li><b>Mount.</b> A steel plate in the back of the pod sticks to a standard magnetic phone mount.</li>
+</ol>
+<p>When the car turns off, the dash notices the car has stopped answering, counts down and goes into a deep
+sleep. It checks every 10 seconds whether the car is back and starts itself up when it is.</p>
+
+<!-- ============================ 3 ============================ -->
+<h1>3. Development status</h1>
+<p>Development happens in three phases. Each must work in the car before the next starts. The live checklist
+is in <code>STATUS.md</code> in the GitHub repository.</p>
+<table>
+<tr><th style="width:30%">Part of the project</th><th style="width:22%">Status</th><th>Notes</th></tr>
+<tr><td><b>Phase 1: main dash</b></td><td><span class="badge b-dev">IN PROGRESS</span></td><td>Software done; hardware testing next.</td></tr>
+<tr><td>Interface and simulator</td><td><span class="badge b-done">DONE</span></td><td>Every screen runs in the browser simulator.</td></tr>
+<tr><td>Dash firmware</td><td><span class="badge b-done">DONE</span> (untested)</td><td>Compiles for the CrowPanel. Not yet run on the real board.</td></tr>
+<tr><td>Board pins</td><td><span class="badge b-ten">TENTATIVE</span></td><td>Taken from Elecrow's example code. Confirmed on the first bench test.</td></tr>
+<tr><td>Parts list</td><td><span class="badge b-ten">TENTATIVE</span></td><td>Parts selected; none tested together yet.</td></tr>
+<tr><td>Wiring</td><td><span class="badge b-ten">TENTATIVE</span></td><td>Not yet built or tested in a car.</td></tr>
+<tr><td>Enclosure</td><td><span class="badge b-ten">TENTATIVE</span></td><td>Designed; some sizes are estimates. Not yet printed or test-fitted.</td></tr>
+<tr><td>Car scan</td><td><span class="badge b-done">DONE</span> (untested)</td><td>Will be run on the first car connection.</td></tr>
+<tr><td>Trip meters, fuel economy</td><td><span class="badge b-plan">PLANNED</span></td><td>Depend on what the car scan finds.</td></tr>
+<tr><td><b>Phase 2: rear camera</b></td><td><span class="badge b-dev">UNDER DEVELOPMENT</span></td><td>Software written; camera board not yet received.</td></tr>
+<tr><td><b>Phase 3: Android app</b></td><td><span class="badge b-plan">PLANNED</span></td><td>Not started.</td></tr>
+</table>
+<div class="box warn"><b class="t">What this means for you</b>
+If you build one now, you are building alongside the prototype. Expect small changes to the wiring, the
+enclosure and the firmware after the first hardware tests. Check the GitHub repository for updates before you
+start, and again before you order parts.</div>
+
+<!-- ============================ 4 ============================ -->
+<h1>4. Parts list</h1>
+<div class="box warn"><b class="t">TENTATIVE: pending testing</b>
+These are the parts selected for the prototype. They have not yet been tested together in a car. Specs and
+quantities may change.</div>
+
+<h2>4.1 Electronics (main dash)</h2>
+<table>
+<tr><th style="width:22%">Part</th><th style="width:40%">Spec</th><th style="width:5%">Qty</th><th>Notes and status</th></tr>
+<tr><td><b>Round rotary display</b></td><td>Elecrow <b>CrowPanel 1.28" HMI ESP32 Rotary Display</b>. ESP32-S3R8, 16 MB flash, 8 MB PSRAM, GC9A01 240&times;240 round IPS, CST816D touch, rotary encoder with push, USB-C, 4-pin UART plug. Silkscreen "ESP32 Display 1.28 V1.1". About 48 &times; 48 &times; 33 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> The firmware and enclosure are made for this exact board.</td></tr>
+<tr><td><b>CAN transceiver module</b></td><td><b>SN65HVD230</b> breakout (3.3 V CAN transceiver, pins 3V3, GND, CTX, CRX, CANH, CANL). About 23 &times; 16 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Remove its 120 &Omega; termination resistor (section 10).</td></tr>
+<tr><td><b>3.3 V regulator</b></td><td><b>AMS1117-3.3</b> mini board, 5 V in, 3.3 V out, 800 mA. About 12 &times; 11 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Powers the CAN module from the display's UART plug.</td></tr>
+<tr><td><b>Buck converter</b></td><td>Small adjustable DC-DC step-down. Input at least 6&ndash;24 V (car spikes higher; the TVS clamps them), output set to <b>5.0 V</b>, rated <b>1.5 A or more</b>. About 23 &times; 18 &times; 8 mm to fit the OBD box.</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> The OBD box is sized for the prototype's board; measure yours.</td></tr>
+<tr><td><b>Schottky diode</b></td><td><b>1N5819</b>, 1 A, 40 V</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Reverse-polarity protection.</td></tr>
+<tr><td><b>TVS diode</b></td><td><b>P6KE18A</b>, 600 W, 18 V unidirectional</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Clamps voltage spikes from the car.</td></tr>
+<tr><td><b>Inline fuse holder</b></td><td>Blade type (ATO/ATC or mini), 18&ndash;20 AWG leads, with a <b>2 A</b> fuse</td><td>1</td><td><span class="badge b-sel">SELECTED</span></td></tr>
+<tr><td><b>OBD-II plug</b></td><td>16-pin <b>male</b> OBD-II connector with open wire leads (pigtail) or a DIY shell. Pins used: 4, 5, 6, 14, 16.</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> A low-profile, right-angle plug keeps it clear of your knees.</td></tr>
+<tr><td><b>USB-C power plug</b></td><td>USB-C male plug or pigtail, power only (5 V and GND)</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> How 5 V best reaches the display is not yet confirmed.</td></tr>
+<tr><td><b>Wire</b></td><td>20 AWG red and black for power; 22&ndash;24 AWG twisted pair for CAN-H and CAN-L (or a 4-core cable with one twisted pair)</td><td>about 1.5 m</td><td><span class="badge b-ten">TENTATIVE</span> Length depends on where you mount the dash.</td></tr>
+<tr><td><b>Short leads</b></td><td>4-pin cable for the display's UART plug (comes with the display)</td><td>1</td><td></td></tr>
+</table>
+
+<h2>4.2 Enclosure and mounting</h2>
+<table>
+<tr><th style="width:22%">Part</th><th style="width:40%">Spec</th><th style="width:5%">Qty</th><th>Notes and status</th></tr>
+<tr><td>Printed parts</td><td>Display pod, adapter ring, OBD box, OBD box lid (files in <code>case/stl</code>)</td><td>1 set</td><td><span class="badge b-ten">TENTATIVE</span> First version; not yet test-fitted.</td></tr>
+<tr><td>Filament</td><td><b>PETG or ASA</b> (PLA softens in a hot car)</td><td>about 30 g</td><td></td></tr>
+<tr><td>Heat-set inserts</td><td><b>M3 &times; 4 mm long &times; 4.2 mm outside</b> (hole 4.0 mm, 7 mm deep)</td><td>2</td><td><span class="badge b-sel">SELECTED</span></td></tr>
+<tr><td>Screws</td><td><b>M3 &times; 8 mm</b> (side screws for the pod)</td><td>2</td><td>The display's own two M2.5 screws hold the adapter ring.</td></tr>
+<tr><td>Steel plate</td><td><b>40 mm round</b> magnetic phone-mount plate, about 0.5 mm thick</td><td>1</td><td>Sits in a pocket on the back of the pod.</td></tr>
+<tr><td>Magnetic phone mount</td><td>Any dash or vent magnetic mount</td><td>1</td><td>Choose a spot that blocks no view, airbag or control.</td></tr>
+<tr><td>Double-sided tape</td><td>3M VHB or similar</td><td>small piece</td><td>Holds the CAN module and regulator in the pod.</td></tr>
+<tr><td>Zip ties, heat-shrink</td><td>Small zip ties (3 mm); heat-shrink assortment</td><td>a few</td><td>Strain relief and insulation.</td></tr>
+</table>
+
+<h2>4.3 Rear camera parts <span class="badge b-dev">UNDER DEVELOPMENT</span></h2>
+<div class="box dev">Only needed for phase 2. The camera board has not yet been received or tested; this list may not be
+accurate or reflect the final design.</div>
+<table>
+<tr><th style="width:22%">Part</th><th style="width:40%">Spec</th><th style="width:5%">Qty</th><th>Notes</th></tr>
+<tr><td>Camera board</td><td>ESP32-S3 CAM dev board with <b>OV3660</b> camera, 8 MB PSRAM, 8 MB flash, USB-C (prototype: NULLLAB ESP32-S3 CAM Dev Kit)</td><td>1</td><td>Its camera pin map must be confirmed.</td></tr>
+<tr><td>Wide-angle camera (optional)</td><td>OV3660 (or OV2640) <b>160&deg;</b> module, 24-pin ribbon</td><td>1</td><td>Only if the stock lens is too narrow.</td></tr>
+<tr><td>5 V converter</td><td>12 V to 5 V, <b>3 A</b>, sealed/potted, wire leads</td><td>1</td><td></td></tr>
+<tr><td>Fuse holder</td><td>Inline blade, 1&ndash;2 A fuse</td><td>1</td><td></td></tr>
+<tr><td>1N5819, P6KE18A</td><td>As in 4.1</td><td>1 each</td><td></td></tr>
+<tr><td>Posi-Taps</td><td>18&ndash;22 AWG</td><td>2</td><td>Taps the reverse light wire without cutting it.</td></tr>
+<tr><td>Wire</td><td>20 AWG 2-core automotive</td><td>as needed</td><td></td></tr>
+<tr><td>Housing</td><td>Printed in PETG/ASA, PG7 cable gland, clear window or silicone seal</td><td>1</td><td>Not yet designed.</td></tr>
+</table>
+
+<!-- ============================ 5 ============================ -->
+<h1>5. Tools and supplies</h1>
+<table>
+<tr><th style="width:30%">Tool</th><th>Used for</th></tr>
+<tr><td>Computer (Windows, macOS or Linux)</td><td>Building and uploading the firmware</td></tr>
+<tr><td>USB-C <b>data</b> cable</td><td>Uploading (some cables are charge-only and won't work)</td></tr>
+<tr><td>3D printer</td><td>The enclosure (or use a print service)</td></tr>
+<tr><td>Soldering iron and solder</td><td>Wiring; a <b>heat-set insert tip</b> helps fit the M3 inserts</td></tr>
+<tr><td><b>Multimeter</b></td><td>Setting the buck to 5.0 V, checking every connection, measuring sleep current</td></tr>
+<tr><td>Wire strippers, small cutters</td><td>Wiring; removing the CAN module's resistor</td></tr>
+<tr><td>Heat gun or lighter</td><td>Heat-shrink</td></tr>
+<tr><td>Small screwdrivers</td><td>Display back screws, buck converter trim pot</td></tr>
+</table>
+
+<!-- ============================ 6 ============================ -->
+<h1>6. Software setup and first upload</h1>
+<ol>
+<li>Install <b>Visual Studio Code</b>, then the <b>PlatformIO IDE</b> extension from VS Code's Extensions panel.</li>
+<li>Download the project from GitHub: <b>Code &rarr; Download ZIP</b> (then unzip), or <code>git clone</code> it.</li>
+<li>In VS Code choose <b>File &rarr; Open Folder</b> and open the <code>ml320-dash-firmware</code> folder.</li>
+<li>Open <code>include/config.h</code>. For the first upload leave <code>#define DEMO_MODE 1</code>: the dash shows a
+simulated drive and needs no wiring.</li>
+<li>Plug the display into the computer with the USB-C data cable.</li>
+<li>Click <b>Upload</b> (the right-arrow in the blue status bar at the bottom). The first build downloads the ESP32
+tools, which takes a few minutes.</li>
+<li>Click <b>Serial Monitor</b> (the plug icon) to see the dash's messages at 115200 baud.</li>
+</ol>
+<div class="box info"><b class="t">If the upload can't connect</b>
+Hold the board's <b>BOOT</b> button, tap <b>RESET</b>, release BOOT, then click Upload again.</div>
+<div class="box info"><b class="t">Windows: "filename or extension is too long"</b>
+If the project folder sits deep inside other folders, PlatformIO can hit the Windows path limit. Point it at a short
+folder first, in the VS Code terminal: <code>$env:PLATFORMIO_WORKSPACE_DIR = "$HOME\.pio-ml320"</code>, then build again.</div>
+<div class="box info"><b class="t">Rear camera only: the Wi-Fi password file</b>
+The rear camera's Wi-Fi password is kept out of GitHub. Copy <code>cam_secrets.example.h</code> (top folder of the project) to
+<code>cam_secrets.h</code> and set your own password of 8 or more characters. The dash builds without this file; the
+rear camera just stays off.</div>
+
+<!-- ============================ 7 ============================ -->
+<h1>7. Bench test (demo mode)</h1>
+<p>With <code>DEMO_MODE 1</code> uploaded and nothing wired, the dash runs a simulated two-minute drive on its own.
+This proves the screen, knob and touch work before you go near the car.</p>
+<h2>Check each of these</h2>
+<table>
+<tr><th style="width:5%">&#10003;</th><th>Check</th><th>If not</th></tr>
+<tr><td>&#9744;</td><td>The boot screen shows for 5 seconds, then the Overview page.</td><td>Check the serial monitor for errors.</td></tr>
+<tr><td>&#9744;</td><td>Turning the knob moves one page per click.</td><td>If it jumps two pages, set <code>ENC_STEPS_PER_DETENT 2</code> in <code>config.h</code>.</td></tr>
+<tr><td>&#9744;</td><td>Turning right moves to the next page.</td><td>If it goes backwards, set <code>ENC_REVERSE 1</code>.</td></tr>
+<tr><td>&#9744;</td><td>Tapping the screen (or pressing the knob) resets the peak on a gauge page.</td><td></td></tr>
+<tr><td>&#9744;</td><td>Holding for about 0.7 s opens Settings.</td><td></td></tr>
+<tr><td>&#9744;</td><td>Touches register where you touch.</td><td>Change <code>offset_rotation</code> in <code>src/display.hpp</code>.</td></tr>
+<tr><td>&#9744;</td><td>Brightness changes in Settings.</td><td></td></tr>
+<tr><td>&#9744;</td><td>"Warming up" shows for the first half minute (the demo starts cold).</td><td></td></tr>
+</table>
+<h2>Demo keys</h2>
+<p>Type these in the serial monitor (then Enter) to test features:</p>
+<table>
+<tr><th style="width:14%">Key</th><th>Does</th><th style="width:14%">Key</th><th>Does</th></tr>
+<tr><td><code>a</code> / <code>d</code></td><td>Turn the knob left / right</td><td><code>o</code></td><td>Overheat (coolant warning)</td></tr>
+<tr><td><code>t</code> / <code>h</code></td><td>Tap / hold</td><td><code>e</code></td><td>Add sample EGR trouble codes</td></tr>
+<tr><td><code>i</code></td><td>Ignition off / on (tests sleep)</td><td><code>p</code></td><td>Add glow plug codes</td></tr>
+<tr><td><code>s</code> / <code>g</code></td><td>Stop and idle / drive again</td><td><code>r</code></td><td>DPF regeneration on/off</td></tr>
+<tr><td><code>k</code></td><td>Stuck thermostat</td><td><code>c</code></td><td>Rear camera test picture</td></tr>
+</table>
+
+<!-- ============================ 8 ============================ -->
+<h1>8. Printing the enclosure</h1>
+<div class="box warn"><b class="t">TENTATIVE: first version, not yet test-fitted</b>
+Some sizes were estimated from photos and must be measured on your own parts before printing (see 8.2). The design
+may change after the first test fit.</div>
+<h2>8.1 Parts to print</h2>
+<table>
+<tr><th style="width:26%">File (<code>case/stl</code>)</th><th>What it is</th></tr>
+<tr><td><code>ml320-dash-adapter.stl</code></td><td>Ring that replaces the display's acrylic back plate. Held on by the display's own two M2.5 screws. Its skirt takes two M3 heat-set inserts facing sideways.</td></tr>
+<tr><td><code>ml320-dash-pod.stl</code></td><td>The rear cup (48 mm across, flush with the display). Slides over the adapter skirt and is held by two M3 &times; 8 side screws. Has a pocket for the 40 mm steel plate, a cable notch at the bottom and a zip-tie bar inside.</td></tr>
+<tr><td><code>ml320-dash-obdbox.stl</code></td><td>Small box for the buck converter, diode and TVS, with a wire hole at each end and zip-tie ears.</td></tr>
+<tr><td><code>ml320-dash-obdlid.stl</code></td><td>Its friction-fit lid.</td></tr>
+</table>
+<p><b>Suggested print settings</b> (not yet proven on these parts): PETG or ASA, 0.2 mm layers, 4 walls, 30% infill,
+supports only where your slicer says they're needed. Print the pod with its back face on the bed.</p>
+<h2>8.2 Measure before printing</h2>
+<p>The design is in <code>case/case.scad</code> (OpenSCAD); every size is a named number at the top of the file. Check:</p>
+<ul>
+<li><code>screw_r</code>, <code>screw_a</code>: where the display's two back-plate screws are (estimated from photos).</li>
+<li><code>plexi_t</code>: thickness of the acrylic back plate the adapter replaces (2.0 mm assumed).</li>
+<li><code>buck_size</code>: your buck converter's size, including its coil.</li>
+<li><code>can_size</code>, <code>reg_size</code>: your CAN module and regulator, so they fit inside the pod.</li>
+</ul>
+<p>Export a part with: <code>openscad -o pod.stl -D 'part="pod"' case.scad</code> (parts: adapter, pod, obdbox, obdlid).</p>
+
+<!-- ============================ 9 ============================ -->
+<h1>9. Wiring</h1>
+<div class="box warn"><b class="t">TENTATIVE: pending testing</b>
+This wiring has not yet been built or tested in a car. It may contain mistakes and may change. Check every
+connection with a multimeter before powering the display.</div>
+<div class="fig"><img src="../wiring-dash.svg" alt="Knob dash wiring diagram"><div class="cap">Figure 9.1: knob dash wiring.</div></div>
+
+<h2>9.1 Connections</h2>
+<table>
+<tr><th style="width:36%">From</th><th style="width:36%">To</th><th>Wire</th></tr>
+<tr><td>OBD pin 16 (+12 V)</td><td>Inline fuse holder (2 A fuse)</td><td>Red, 20 AWG</td></tr>
+<tr><td>Fuse</td><td>1N5819, end <b>without</b> the stripe</td><td>Red</td></tr>
+<tr><td>1N5819, striped end</td><td>Buck IN+</td><td>Red</td></tr>
+<tr><td>Buck IN+</td><td>P6KE18A, striped end</td><td>Short lead</td></tr>
+<tr><td>P6KE18A, other end</td><td>Buck IN&minus;</td><td>Short lead</td></tr>
+<tr><td>OBD pins 4 and 5 (ground)</td><td>Buck IN&minus;</td><td>Black, 20 AWG (join both)</td></tr>
+<tr><td>Buck OUT+ (5.0 V)</td><td>USB-C power plug 5 V</td><td>Red (4-wire cable)</td></tr>
+<tr><td>Buck OUT&minus;</td><td>USB-C power plug GND</td><td>Black (4-wire cable)</td></tr>
+<tr><td>USB-C power plug</td><td>Display USB-C port</td><td></td></tr>
+<tr><td>OBD pin 6 (CAN-H)</td><td>CAN module CANH</td><td>Twisted with CAN-L</td></tr>
+<tr><td>OBD pin 14 (CAN-L)</td><td>CAN module CANL</td><td>Twisted with CAN-H</td></tr>
+<tr><td>Display UART plug GND</td><td>CAN module GND and AMS1117 GND</td><td></td></tr>
+<tr><td>Display UART plug 5V</td><td>AMS1117 IN</td><td></td></tr>
+<tr><td>AMS1117 OUT (3.3 V)</td><td>CAN module 3V3</td><td></td></tr>
+<tr><td>Display UART plug TX (GPIO43)</td><td>CAN module CTX</td><td></td></tr>
+<tr><td>Display UART plug RX (GPIO44)</td><td>CAN module CRX</td><td></td></tr>
+</table>
+<h2>9.2 Why it's wired this way</h2>
+<ul>
+<li><b>Fuse:</b> protects the car's wiring if anything shorts.</li>
+<li><b>1N5819:</b> blocks current if anything is ever connected backwards.</li>
+<li><b>P6KE18A:</b> clamps the voltage spikes a car's electrical system produces (for example when starting).</li>
+<li><b>Buck converter:</b> turns 12&ndash;14.5 V into a clean 5 V without much heat.</li>
+<li><b>UART plug 5 V is switched by the display (GPIO2):</b> the CAN module is only powered while the dash is awake.
+That saves battery and keeps the processor's start-up messages on GPIO43 off the car's bus.</li>
+<li><b>AMS1117:</b> the SN65HVD230 is a 3.3 V part. <b>Never feed it 5 V.</b></li>
+<li><b>Twisted pair:</b> CAN signals are a balanced pair; twisting them keeps noise out.</li>
+<li><b>120 &Omega; resistor removed:</b> the car's bus already has its two terminations; a third one can disturb it.</li>
+</ul>
+<p class="small">Not yet confirmed: the best way to feed 5 V into the display. The diagram uses a power-only USB-C plug.</p>
+
+<!-- ============================ 10 ============================ -->
+<h1>10. Assembly</h1>
+<div class="box warn"><b class="t">TENTATIVE: pending testing</b>
+These steps follow the current design and haven't been through a full build yet. They may change.</div>
+
+<h2>10.1 Prepare the boards</h2>
+<ol>
+<li><b>Bench test first</b> (section 7), so you know the display works before you wire it.</li>
+<li><b>Remove the 120 &Omega; resistor</b> on the CAN module (often marked <code>121</code>, near the CANH/CANL pins) with a
+soldering iron or by carefully cutting it off. Check with a multimeter: CANH to CANL should no longer read about 120 &Omega;.</li>
+<li><b>Set the buck converter to 5.0 V.</b> Power its input from a 12 V supply (or the car), measure OUT+ to OUT&minus; with the
+multimeter and turn its adjuster until it reads 5.0 V. <b>Do this before it is ever connected to the display.</b></li>
+</ol>
+
+<h2>10.2 OBD box</h2>
+<ol>
+<li>Wire the OBD plug: pin 16 to the fuse holder; pins 4 and 5 joined together; pins 6 and 14 twisted together
+(about one twist every 2&ndash;3 cm).</li>
+<li>Solder the 1N5819 between the fuse and buck IN+ with its <b>stripe toward the buck</b>.</li>
+<li>Solder the P6KE18A across buck IN+ and IN&minus; with its <b>stripe on IN+</b>.</li>
+<li>Connect pins 4/5 (ground) to buck IN&minus;.</li>
+<li>Insulate every joint with heat-shrink. Fit the buck into the OBD box, pass the wires through the end holes and
+press the lid on.</li>
+<li>Run the 4-wire cable from the box toward the display: buck OUT+ (5 V), buck OUT&minus; (GND), and the CAN-H/CAN-L pair.</li>
+</ol>
+
+<h2>10.3 Display pod</h2>
+<ol>
+<li>Remove the display's two M2.5 back screws and its acrylic back plate. Fit the <b>adapter ring</b> in its place
+with the same two screws.</li>
+<li>Press the two <b>M3 heat-set inserts</b> into the adapter skirt with a soldering iron (gently, straight, until flush).</li>
+<li>Stick the <b>CAN module</b> and <b>AMS1117</b> inside the pod with VHB tape.</li>
+<li>Wire the display's <b>UART plug</b> to the regulator and CAN module as in section 9.1.</li>
+<li>Bring the 4-wire cable in through the pod's cable notch. Zip-tie it to the bar inside for strain relief. Connect
+CAN-H/CAN-L to the module, and 5 V/GND to the USB-C power plug.</li>
+<li>Plug the USB-C power plug into the display.</li>
+<li>Slide the pod over the adapter skirt and fix it with the two <b>M3 &times; 8</b> side screws.</li>
+<li>Glue or press the <b>40 mm steel plate</b> into the pocket on the back.</li>
+</ol>
+
+<h2>10.4 Check before power</h2>
+<table>
+<tr><th style="width:5%">&#10003;</th><th>Check with the multimeter</th><th style="width:22%">Expect</th></tr>
+<tr><td>&#9744;</td><td>OBD pin 16 to pin 4 (plug not in the car)</td><td>Not a short</td></tr>
+<tr><td>&#9744;</td><td>Buck OUT+ to OUT&minus;, powered from 12 V</td><td>5.0 V</td></tr>
+<tr><td>&#9744;</td><td>AMS1117 OUT to GND, with the dash awake</td><td>3.3 V</td></tr>
+<tr><td>&#9744;</td><td>CANH to CANL, unpowered</td><td>Not about 120 &Omega; (resistor removed)</td></tr>
+<tr><td>&#9744;</td><td>Diode and TVS stripes the right way round</td><td>As in figure 9.1</td></tr>
+</table>
+
+<!-- ============================ 11 ============================ -->
+<h1>11. Installing in the car and first drive</h1>
+<div class="box warn"><b class="t">TENTATIVE: not yet done on the prototype</b>
+These are the planned first-connection steps. Results from the prototype will be added here.</div>
+<ol>
+<li>In <code>include/config.h</code> set <code>DEMO_MODE 0</code> and upload again.</li>
+<li>Choose a mounting spot that <b>blocks no view, airbag or control</b>. Fit the magnetic mount there.</li>
+<li>Route the cable so it can't catch your feet or the pedals. Secure the OBD box with zip ties.</li>
+<li>With the car parked, plug the OBD plug into the port (under the dash on the driver's side on the W164).</li>
+<li>Turn the ignition on, then start the engine. The dash should boot and show real speed, RPM and coolant.
+Gauges the car doesn't support show <code>n/a</code>.</li>
+<li>Run the <b>car scan</b> once with the engine running (section 17) and save the results.</li>
+<li><b>Sleep test:</b> turn the car off. After about 3 seconds without replies the dash shows "No CAN &middot; sleep 30 s" and
+then sleeps. Measure the current on the +12 V wire while it sleeps (put the multimeter in series with the fuse).</li>
+</ol>
+
+<!-- ============================ 12 ============================ -->
+<h1>12. Using the dash: controls</h1>
+<p>Everything is done with the <b>knob</b> (turn it) and a <b>tap</b> or <b>hold</b> on the screen. Pressing the knob
+works the same as touching the screen: a short press is a tap, a press of about 0.7 s is a hold. A ring
+fills around the edge while you hold.</p>
+<table>
+<tr><th style="width:22%">Where</th><th style="width:16%">Turn</th><th style="width:28%">Tap</th><th>Hold</th></tr>
+<tr><td>Gauge pages</td><td>Next / previous page</td><td>Reset the peak value</td><td>Open Settings</td></tr>
+<tr><td>Trouble codes page</td><td>Next / previous page</td><td>Show the next code (then back to the summary)</td><td>Ask to clear codes</td></tr>
+<tr><td>"Clear codes?" screen</td><td>Choose Cancel or Clear</td><td>Confirm the choice</td><td>Cancel</td></tr>
+<tr><td>Settings</td><td>Move up and down; or change the value being edited</td><td>Start / stop editing a setting; run an action</td><td>Save and exit</td></tr>
+<tr><td>Rear camera view</td><td>Nothing</td><td>Hide the camera until the next time you reverse</td><td>Hide the camera</td></tr>
+<tr><td>Any page</td><td colspan="3"><b>Four quick taps</b> (within 1.5 s): turn the dash off until the next drive (section 16).</td></tr>
+</table>
+
+<!-- ============================ 13 ============================ -->
+<h1>13. Using the dash: screens</h1>
+<p>Turn the knob to move between pages. The dots at the bottom show which page you're on. The amber engine symbol at
+the very bottom means there are stored trouble codes. Which pages appear is set in <b>Settings &rarr; Gauges</b>.</p>
+
+<h2>Boot screen</h2>
+<div class="side"><img src="img/boot.png" alt=""><div>
+<p>Shows for 5 seconds at start-up while the dash connects to the car: the star fades in and the ring sweeps round.
+"Connecting to CAN&hellip;" means the car is answering; "Waiting for CAN&hellip;" means it isn't yet.</p>
+<p class="small">The star identifies the car this project was made for; it is a trademark of Mercedes-Benz Group AG
+(section 1).</p></div></div>
+
+<h2>Overview</h2>
+<div class="side"><img src="img/overview.png" alt=""><div>
+<p>Laid out like a car's instrument cluster, with the most important value largest:</p>
+<ul>
+<li><b>Speed</b>, largest, in the middle.</li>
+<li><b>RPM</b>: the tachometer sweep around the edge (marked 1&ndash;4 &times; 1000, red zone from 4200) and the number
+under the speed. Both turn red at your shift-light setting or in the red zone.</li>
+<li><b>Boost</b> and <b>coolant</b>, equal size along the bottom, each with a small bar. The coolant bar is blue while
+the engine is cold and red at your warning temperature.</li>
+</ul></div></div>
+
+<h2>Single gauge pages</h2>
+<div class="side"><img src="img/speed.png" alt=""><div>
+<p>One value with a large arc: speed, engine speed, boost, coolant, rail pressure, intake air, battery and fuel
+level (and optionally air flow and engine load). The small tick on the arc and the "Peak" line show the highest value
+since the last reset; <b>tap to reset it</b>.</p>
+<p><code>n/a</code> means the car doesn't report that value. Exhaust temperature, transmission temperature and DPF soot
+need Mercedes-specific requests that aren't known yet <span class="badge b-dev">UNDER DEVELOPMENT</span>.</p></div></div>
+
+<h2>Trouble codes</h2>
+<div class="shots">
+<div class="shot"><img src="img/codes.png" alt=""><div class="cap">Summary</div></div>
+<div class="shot"><img src="img/codedetail.png" alt=""><div class="cap">One code, with a hint</div></div>
+<div class="shot"><img src="img/confirm.png" alt=""><div class="cap">Clear codes?</div></div>
+</div>
+<ul>
+<li>The summary shows how many <b>stored</b> codes there are (these turn the check-engine light on) and how many
+<b>pending</b> ones (seen once, not yet confirmed). Codes are read at connect and every 60 seconds.</li>
+<li><b>Tap</b> to step through each code: its number, whether it is stored or pending, a description, and for about 50
+codes common on the OM642 engine an amber <b>"Often:"</b> hint saying where to look first. Hints are a starting point,
+not a diagnosis.</li>
+<li><b>Hold</b> to clear the codes. A confirmation screen appears; turn to choose <b>Clear</b>, then tap. Clearing turns
+the check-engine light off and resets emissions readiness. It doesn't fix the cause.</li>
+</ul>
+
+<h2>Glow plugs</h2>
+<div class="side"><img src="img/glow.png" alt=""><div>
+<p>The six glow plugs as two banks: 1&ndash;3 on the right, 4&ndash;6 on the left. Each turns <b>red</b> for a stored fault
+code, <b>amber</b> for a pending one, and stays green otherwise. Faults in the glow plug module are shown underneath.</p>
+<p>This comes from the trouble codes the engine computer has logged (P0671&ndash;P0676 for cylinders 1&ndash;6; P0380,
+P0381, P0670, P0683, P0684 for the module). It is not a live test of the plugs.</p></div></div>
+
+<!-- ============================ 14 ============================ -->
+<h1>14. Warnings, notices and the shift light</h1>
+<h2>Warnings (red)</h2>
+<p>A red ring pulses around the edge and a red label appears at the top. If several are active they take turns.</p>
+<table>
+<tr><th style="width:22%">Warning</th><th>When</th></tr>
+<tr><td>Coolant hot</td><td>Coolant at or above your <b>Coolant warn</b> setting (default 105 &deg;C / 221 &deg;F)</td></tr>
+<tr><td>Battery low</td><td>Below 12.2 V with the engine running (charging problem)</td></tr>
+<tr><td>Overcharge</td><td>Above 15.2 V</td></tr>
+<tr><td>Fuel low</td><td>Below 10%</td></tr>
+<tr><td>Exhaust hot / Trans hot</td><td>Above 750 &deg;C / 120 &deg;C, if those gauges are on <span class="badge b-dev">UNDER DEVELOPMENT</span></td></tr>
+</table>
+<h2>Notices (no pulsing ring)</h2>
+<div class="side"><img src="img/cold.png" alt=""><div>
+<ul>
+<li><b>Warming up</b> (blue): coolant below 60 &deg;C with the engine running. Go easy until it clears.</li>
+<li><b>Thermostat?</b> (amber): after 15 minutes running, 10 of them above 60 km/h (37 mph), the coolant is still below
+75 &deg;C. Stuck-open thermostats are common on the OM642.</li>
+<li><b>DPF regen &middot; Keep driving</b> (amber): the particulate filter is cleaning itself.
+<span class="badge b-dev">UNDER DEVELOPMENT</span> needs a Mercedes request; only in demo mode for now.</li>
+</ul></div></div>
+<h2>Shift light</h2>
+<p>The whole ring flashes at your <b>Shift light</b> RPM (default 3800). While the engine is cold it flashes earlier, at
+2500 rpm (or your setting if lower), and in ice blue as a reminder to go easy.</p>
+
+<!-- ============================ 15 ============================ -->
+<h1>15. Settings</h1>
+<div class="side"><img src="img/settings.png" alt=""><div>
+<p><b>Hold</b> on any gauge page to open Settings. Turn to move; <b>tap</b> a setting to edit it (its value shows
+&lsaquo;&nbsp;&rsaquo;), turn to change, tap again to set. <b>Hold</b> anywhere to save and exit. Settings are kept through
+power-off.</p></div></div>
+<table>
+<tr><th style="width:18%">Setting</th><th style="width:42%">Options</th><th style="width:14%">Default</th><th>What it does</th></tr>
+<tr><td>Speed</td><td>mph, km/h</td><td>mph</td><td>Speed unit</td></tr>
+<tr><td>Temperature</td><td>&deg;F, &deg;C</td><td>&deg;F</td><td>Temperature unit</td></tr>
+<tr><td>Pressure</td><td>psi, bar, kPa</td><td>psi</td><td>Boost and rail pressure unit</td></tr>
+<tr><td>Brightness</td><td>10&ndash;100% in steps of 10</td><td>80%</td><td>Screen brightness</td></tr>
+<tr><td>Night mode</td><td>Off, On</td><td>Off</td><td>Caps brightness at Night bright (OBD-II has no headlight signal, so it is manual)</td></tr>
+<tr><td>Night bright</td><td>5, 10, 15, 20, 30, 40, 50%</td><td>20%</td><td>Brightness in night mode</td></tr>
+<tr><td>Coolant warn</td><td>95&ndash;115 &deg;C (shown in your unit)</td><td>105 &deg;C</td><td>Coolant warning temperature</td></tr>
+<tr><td>Shift light</td><td>Off, 2800&ndash;4400 rpm in steps of 200</td><td>3800</td><td>Shift light RPM</td></tr>
+<tr><td>Accent</td><td>Ice, Amber, Green, Red, White</td><td>Ice</td><td>Highlight colour</td></tr>
+<tr><td>Sleep after</td><td>15 s, 30 s, 1 min, 2 min</td><td>30 s</td><td>How long after the car stops answering before deep sleep</td></tr>
+<tr><td>Idle off</td><td>Off, 5, 10, 15, 20, 30 min</td><td>10 min</td><td>Screen off after this long idle</td></tr>
+<tr><td>Idle means</td><td>Stop or off, Engine off</td><td>Stop or off</td><td>What counts as idle: stopped or engine off, or only engine off</td></tr>
+<tr><td>Rear camera</td><td>Off, On</td><td>Off</td><td>Watch for the rear camera over Wi-Fi <span class="badge b-dev">UNDER DEVELOPMENT</span></td></tr>
+<tr><td>Guide lines</td><td>Off, On</td><td>On</td><td>Parking lines on the camera view <span class="badge b-dev">UNDER DEVELOPMENT</span></td></tr>
+</table>
+<h2>Actions at the end of the list</h2>
+<table>
+<tr><th style="width:22%">Action</th><th>Does</th></tr>
+<tr><td>Gauges &rsaquo;</td><td>Turn individual pages on or off. Pages that are off are skipped when you turn the knob.</td></tr>
+<tr><td>Reset peaks</td><td>Clears every peak value.</td></tr>
+<tr><td>Car scan</td><td>Read-only survey of what the car reports (section 17).</td></tr>
+<tr><td>Record tool</td><td>Records a scan tool's requests (section 17).</td></tr>
+<tr><td>Save and exit</td><td>Back to the gauges.</td></tr>
+</table>
+<p class="small">Default pages: Overview, Trouble codes, Glow plugs, Speed, Engine speed, Boost, Coolant, Rail pressure,
+Intake air, Battery, Fuel level. Off by default: Air flow, Engine load, Exhaust temp, Trans temp, DPF soot.</p>
+
+<!-- ============================ 16 ============================ -->
+<h1>16. Power, sleep and turning it off</h1>
+<div class="box warn"><b class="t">TENTATIVE: sleep current not yet measured</b>
+The behaviour below is written and tested in the simulator. Real sleep current will be measured on the prototype.</div>
+<table>
+<tr><th style="width:22%">Situation</th><th>What the dash does</th></tr>
+<tr><td>Car turns on</td><td>Starts within about 10 seconds (it checks every 10 s while asleep), shows the boot screen, then the gauges.</td></tr>
+<tr><td>Car turns off</td><td>After about 3 s with no answers it shows "No CAN &middot; sleep 30 s" counting down (your <b>Sleep after</b> setting), then goes into deep sleep. Touching it restarts the countdown.</td></tr>
+<tr><td>Idling or parked with the engine on</td><td>After your <b>Idle off</b> time it shows a 3-second "Idle" countdown (turn the knob to keep it on), then turns the screen off while still watching the car. The screen comes back when you drive off, or when you touch it.</td></tr>
+<tr><td>Four quick taps</td><td>"Powering off" with a 3-second countdown (turn the knob to cancel). The screen stays off for the rest of this drive; once the car has been off for a minute it sleeps and wakes normally on the next drive. Touch it to turn it back on sooner.</td></tr>
+</table>
+
+<!-- ============================ 17 ============================ -->
+<h1>17. Car scan and Record tool</h1>
+<div class="side"><img src="img/scan.png" alt=""><div>
+<p>The <b>car scan</b> is a read-only survey of what your car reports. Its results show which extra gauges (fuel rate,
+oil temperature, exhaust temperature, gear and so on) can be added. It never changes anything in the car.</p>
+<ol>
+<li>Engine running, car parked. <b>Settings &rarr; Car scan</b>.</li>
+<li><b>Listening, 60 s:</b> the dash sends nothing at all and records any traffic on the OBD pins. On many cars, including
+probably the W164, the port is behind a gateway and this shows nothing. That's normal.</li>
+<li><b>Asking the car:</b> standard OBD-II read requests only. It finds which computers answer, every value they support,
+the vehicle information (VIN, calibration IDs) and their trouble codes.</li>
+<li><b>Saved</b>: to the dash's own memory. Tap to exit (or wait a minute). Tap during the scan to stop early.</li>
+</ol></div></div>
+<h2>Record tool</h2>
+<p>With a scan tool on the same port (through a Y-splitter), <b>Settings &rarr; Record tool</b> listens only, for up to 10
+minutes, while you use the scan tool's live-data pages. This shows the Mercedes-specific requests that more gauges would need.</p>
+<h2>Getting the results off the dash</h2>
+<ol>
+<li>Connect the dash to a computer with USB-C and open the serial monitor at 115200 baud.</li>
+<li>Press <code>L</code> (then Enter) to list the saved files, or <code>F</code> to print them all.</li>
+<li>Save the output to a file, for example in the VS Code terminal:<br>
+<code>py -m platformio device monitor -b 115200 | Tee-Object -FilePath scan-dump.txt</code></li>
+</ol>
+<p>Files: <code>scan.txt</code> and <code>scan_frames.csv</code> (car scan), <code>tool.txt</code> and <code>tool_frames.csv</code> (record tool).</p>
+
+<!-- ============================ 18 ============================ -->
+<h1>18. Rear camera <span class="badge b-dev">UNDER DEVELOPMENT</span></h1>
+<div class="box dev"><b class="t">Under development</b>
+The software is written and works in the simulator, but the camera board hasn't been received or tested. Everything in
+this section may not be accurate or reflect the final design.</div>
+<div class="side"><img src="img/camera.png" alt=""><div>
+<p>An optional backup camera: a separate ESP32-S3 camera board at the back of the car, powered by the reverse lights.</p>
+<ol>
+<li>You select reverse. The reverse lights come on, and so does the camera.</li>
+<li>After about 1&ndash;2 seconds it starts its own small Wi-Fi network (no internet) and sends pictures.</li>
+<li>The dash joins that network and switches to the camera view by itself, with optional parking lines: red very close,
+amber close, green room to go. The picture is mirrored, like a normal backup camera.</li>
+<li>You leave reverse. The camera loses power, and the dash goes back to the page you were on.</li>
+</ol>
+<p>Turn it on in <b>Settings &rarr; Rear camera</b>. Tap the screen to hide the camera until the next time you reverse.</p>
+</div></div>
+<div class="fig"><img src="../wiring-rearcam.svg" alt="Rear camera wiring"><div class="cap">Figure 18.1: rear camera wiring (under development).</div></div>
+<p>Camera firmware: <code>rearcam-firmware</code>. Before uploading, confirm the board's camera pins in its
+<code>include/config.h</code>, set <code>PINS_CONFIRMED 1</code>, and create <code>cam_secrets.h</code> (section 6).</p>
+
+<!-- ============================ 19 ============================ -->
+<h1>19. Android companion app <span class="badge b-plan">PLANNED</span></h1>
+<div class="box dev"><b class="t">Planned, not started</b>
+Starts after the dash and the rear camera work in the car. The plan below may change.</div>
+<ul>
+<li>The dash sends its trouble codes, and the car's details, to an Android phone over Bluetooth LE.</li>
+<li>The app looks each code up for this exact car (2006 ML320 CDI, OM642) and shows likely causes and fixes.</li>
+<li>It keeps a history of when codes appeared and were cleared.</li>
+<li>Later: trip and fuel economy history, car scan data.</li>
+<li>The dash keeps working on its own; the app only adds detail when the phone is nearby.</li>
+</ul>
+
+<!-- ============================ 20 ============================ -->
+<h1>20. Troubleshooting</h1>
+<table>
+<tr><th style="width:32%">Problem</th><th>Try</th></tr>
+<tr><td>Upload can't connect</td><td>Use a data USB-C cable. Hold BOOT, tap RESET, release BOOT, upload again.</td></tr>
+<tr><td>Build fails: "filename or extension is too long"</td><td>Set a short PlatformIO folder (section 6).</td></tr>
+<tr><td>Knob moves two pages per click, or backwards</td><td><code>ENC_STEPS_PER_DETENT 2</code> / <code>ENC_REVERSE 1</code> in <code>config.h</code>.</td></tr>
+<tr><td>Touch in the wrong place</td><td><code>offset_rotation</code> in <code>src/display.hpp</code>.</td></tr>
+<tr><td>Screen stays on "Waiting for CAN&hellip;" in the car</td><td>Check <code>DEMO_MODE 0</code>, ignition on, CAN-H on pin 6 and CAN-L on pin 14 (not swapped), 3.3 V at the CAN module, CTX/CRX not swapped.</td></tr>
+<tr><td>A gauge shows <code>n/a</code></td><td>The car doesn't report that value through standard OBD-II.</td></tr>
+<tr><td>All gauges show <code>--</code></td><td>The car stopped answering; it will sleep after the countdown.</td></tr>
+<tr><td>Settings reset after an update</td><td>Normal when an update adds settings (the layout changed).</td></tr>
+<tr><td>Dash never sleeps</td><td>Something else on the bus keeps it busy; measure, and report it on GitHub.</td></tr>
+<tr><td>Rear camera never shows</td><td>Settings &rarr; Rear camera On; <code>cam_secrets.h</code> present and identical for both builds; camera powered (5.0 V) in reverse.</td></tr>
+</table>
+
+<!-- ============================ 21 ============================ -->
+<h1>21. Reference</h1>
+<h2>How it talks to the car</h2>
+<ul>
+<li>OBD-II over CAN (ISO 15765-4), 500 kbit/s, 11-bit IDs. Requests to <code>0x7DF</code>, replies from <code>0x7E8</code>&ndash;<code>0x7EF</code>.</li>
+<li>Mode 01 live data; mode 03/07 stored/pending codes every 60 s; mode 04 clear codes (only after the on-screen
+confirmation); mode 09 vehicle information (car scan only).</li>
+<li>The page on screen is asked for about 10 times a second; other shown values in turn. Requests are spaced so the
+bus is never flooded.</li>
+</ul>
+<h2>Values used</h2>
+<table>
+<tr><th>Value</th><th>OBD-II PID</th><th>Value</th><th>OBD-II PID</th></tr>
+<tr><td>Speed</td><td>01 0D</td><td>Intake air</td><td>01 0F</td></tr>
+<tr><td>Engine speed</td><td>01 0C</td><td>Air flow</td><td>01 10</td></tr>
+<tr><td>Boost (manifold pressure &minus; barometric)</td><td>01 0B, 01 33</td><td>Engine load</td><td>01 04</td></tr>
+<tr><td>Coolant</td><td>01 05</td><td>Battery</td><td>01 42</td></tr>
+<tr><td>Rail pressure</td><td>01 23</td><td>Fuel level</td><td>01 2F</td></tr>
+<tr><td>Check-engine light</td><td>01 01</td><td>Exhaust, trans, DPF</td><td>Mercedes-specific (not yet known)</td></tr>
+</table>
+<h2>Display board pins <span class="badge b-ten">TENTATIVE</span></h2>
+<table>
+<tr><th>Function</th><th>GPIO</th><th>Function</th><th>GPIO</th></tr>
+<tr><td>LCD SCLK / MOSI</td><td>10 / 11</td><td>Touch SDA / SCL</td><td>6 / 7</td></tr>
+<tr><td>LCD DC / CS / RST</td><td>3 / 9 / 14</td><td>Touch INT / RST</td><td>5 / 13</td></tr>
+<tr><td>Backlight</td><td>46</td><td>Encoder A / B / button</td><td>45 / 42 / 41</td></tr>
+<tr><td>Board power enable</td><td>1</td><td>CAN TX / RX (UART plug)</td><td>43 / 44</td></tr>
+<tr><td>UART/I2C plug 5 V switch</td><td>2</td><td>Power LED (kept off)</td><td>40</td></tr>
+</table>
+<h2>Project files</h2>
+<table>
+<tr><th style="width:30%">Folder</th><th>Contents</th></tr>
+<tr><td><code>ml320-dash-firmware/</code></td><td>Dash firmware (PlatformIO)</td></tr>
+<tr><td><code>knob-dash-sim/</code></td><td>Browser simulator of the interface (open <code>index.html</code>)</td></tr>
+<tr><td><code>rearcam-firmware/</code></td><td>Rear camera firmware (under development)</td></tr>
+<tr><td><code>case/</code></td><td>Enclosure design (OpenSCAD) and STL files</td></tr>
+<tr><td><code>docs/</code></td><td>Wiring diagrams and this guide</td></tr>
+<tr><td><code>STATUS.md</code>, <code>ROADMAP.md</code>, <code>DISCLAIMER.md</code></td><td>Progress, plans and the legal notice</td></tr>
+</table>
+<p class="small" style="margin-top:16px">Mercedes-Benz, the three-pointed star, ML320, M-Class, W164 and CDI are trademarks of
+Mercedes-Benz Group AG. This independent project is not affiliated with, endorsed or sponsored by Mercedes-Benz Group AG.
+All other trademarks belong to their respective owners. Provided without warranty; build and use at your own risk.</p>
+
+</body>
+</html>
