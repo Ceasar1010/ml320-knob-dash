@@ -1,5 +1,5 @@
 {
- "about": "ML320 knob dash enclosures v1. Built and checked in SolidCraft (total 13138.8 mm3, 3 bodies). Run with: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
+ "about": "ML320 knob dash enclosures v2 (adapter ring + M3 inserts). Built and checked in SolidCraft: Pod 7872.2, Adapter 5588.4, OBD box 3467.0, OBD lid 1514.9 mm3. Run: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
  "commands": [
   {
    "command": "parameters.add",
@@ -48,34 +48,6 @@
    "params": {
     "name": "plate_t",
     "expression": "0.6 mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "boss_d",
-    "expression": "5.6 mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "screw_hole",
-    "expression": "2.8 mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "head_d",
-    "expression": "5 mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "head_h",
-    "expression": "2 mm"
    }
   },
   {
@@ -148,59 +120,6 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "back_t",
-    "name": "Boss sketch"
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      6.489,
-      19.972
-     ],
-     "radius": 2.8
-    },
-    "dimensions": {
-     "diameter": "boss_d"
-    }
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      -12.638,
-      -16.771
-     ],
-     "radius": 2.8
-    },
-    "dimensions": {
-     "diameter": "boss_d"
-    }
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "Boss sketch",
-    "distance": "inner_h",
-    "operation": "join",
-    "name": "Screw bosses"
-   }
-  },
-  {
-   "command": "sketch.create",
-   "params": {
-    "plane": "XY",
     "offset": 0,
     "name": "Plate pocket sketch"
    }
@@ -232,112 +151,6 @@
     "distance": "plate_t",
     "operation": "cut",
     "name": "Plate pocket"
-   }
-  },
-  {
-   "command": "sketch.create",
-   "params": {
-    "plane": "XY",
-    "offset": 0,
-    "name": "Screw hole sketch"
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      6.489,
-      19.972
-     ],
-     "radius": 1.4
-    },
-    "dimensions": {
-     "diameter": "screw_hole"
-    }
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      -12.638,
-      -16.771
-     ],
-     "radius": 1.4
-    },
-    "dimensions": {
-     "diameter": "screw_hole"
-    }
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "Screw hole sketch",
-    "through_all": true,
-    "operation": "cut",
-    "name": "Screw holes"
-   }
-  },
-  {
-   "command": "sketch.create",
-   "params": {
-    "plane": "XY",
-    "offset": 0,
-    "name": "Head recess sketch"
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      6.489,
-      19.972
-     ],
-     "radius": 2.5
-    },
-    "dimensions": {
-     "diameter": "head_d"
-    }
-   }
-  },
-  {
-   "command": "sketch.draw.dimensioned",
-   "params": {
-    "command": "sketch.circle.center",
-    "params": {
-     "center": [
-      -12.638,
-      -16.771
-     ],
-     "radius": 2.5
-    },
-    "dimensions": {
-     "diameter": "head_d"
-    }
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "Head recess sketch",
-    "distance": "head_h + plate_t",
-    "operation": "cut",
-    "name": "Head recesses"
    }
   },
   {
@@ -674,6 +487,483 @@
      "OBD lid"
     ],
     "color": "#d07a2c"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "plexi_t",
+    "expression": "2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "head_cb",
+    "expression": "1.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ring_t",
+    "expression": "plexi_t + head_cb"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": 21,
+    "name": "Side screw sketch R"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     13.4
+    ],
+    "radius": 1.7
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Side screw sketch R",
+    "distance": 4,
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Side screw hole R"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": -21,
+    "name": "Side screw sketch L"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     13.4
+    ],
+    "radius": 1.7
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Side screw sketch L",
+    "distance": 4,
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Side screw hole L"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "pod_h",
+    "name": "Ring sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 24
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 17
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Ring sketch",
+    "distance": "ring_t",
+    "operation": "new",
+    "body_name": "Adapter",
+    "name": "Adapter ring"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "pod_h",
+    "name": "Skirt sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 21.8
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 20
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Skirt sketch",
+    "distance": 8,
+    "direction": "negative",
+    "operation": "join",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Adapter skirt"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 8,
+    "width": 8,
+    "height": 8,
+    "center": [
+     17.4,
+     0,
+     13.4
+    ],
+    "operation": "join",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Insert block R"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 8,
+    "width": 8,
+    "height": 8,
+    "center": [
+     -17.4,
+     0,
+     13.4
+    ],
+    "operation": "join",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Insert block L"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 9.4,
+    "name": "Skirt gap sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.489,
+     19.972
+    ],
+    "radius": 3
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -12.638,
+     -16.771
+    ],
+    "radius": 3
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Skirt gap sketch",
+    "distance": 8,
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Skirt screw gaps"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "pod_h",
+    "name": "Display screw sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.489,
+     19.972
+    ],
+    "radius": 1.4
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -12.638,
+     -16.771
+    ],
+    "radius": 1.4
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Display screw sketch",
+    "distance": "ring_t",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Display screw holes"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "pod_h",
+    "name": "Display screw head sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     6.489,
+     19.972
+    ],
+    "radius": 2.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     -12.638,
+     -16.771
+    ],
+    "radius": 2.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Display screw head sketch",
+    "distance": "head_cb",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Display screw head recesses"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": 14.8,
+    "name": "Insert hole sketch R"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     13.4
+    ],
+    "radius": 2
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Insert hole sketch R",
+    "distance": 8,
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Insert hole R"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": -14.8,
+    "name": "Insert hole sketch L"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     13.4
+    ],
+    "radius": 2
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Insert hole sketch L",
+    "distance": 8,
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Insert hole L"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "offset": -15,
+    "name": "Skirt cable gap sketch"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     -4,
+     -17.4
+    ],
+    "p1": [
+     4,
+     -9.4
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Skirt cable gap sketch",
+    "distance": 8,
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Adapter"
+    ],
+    "name": "Skirt cable gap"
+   }
+  },
+  {
+   "command": "body.print_face",
+   "params": {
+    "body": "Adapter",
+    "point": [
+     0,
+     22,
+     21.2
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Adapter"
+    ],
+    "color": "#5b6270"
    }
   }
  ]

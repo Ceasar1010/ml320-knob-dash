@@ -1,18 +1,21 @@
 // ML320 knob dash - printed parts (version 1, first sample)
 // OpenSCAD: every size is a named number below. Pick a part with -D 'part="..."':
-//   "pod"      rear cup that screws to the back of the CrowPanel display
+//   "adapter"  ring that replaces the display's acrylic back plate
+//   "pod"      rear cup, screws onto the adapter from the sides
 //   "obdbox"   small box for the buck converter, near the OBD port
 //   "obdlid"   its lid
 //   "assembly" everything in place with stand-in boards (preview only)
 //   "exploded" pod pulled apart (preview only)
 // Export: openscad -o pod.stl -D 'part="pod"' case.scad
 //
-// Pod: the display's back plate is held by two M2.5 screws into brass inserts.
-// Those are swapped for longer screws that pass through the pod's two bosses,
-// so the pod clamps the plate. The CAN module and the 3.3 V regulator sit
-// inside on VHB tape. The flat back takes a 40 mm round steel phone-mount
-// plate in a shallow pocket. The plate covers the screw heads, so fit the
-// screws first, then stick the plate on.
+// Two parts at the display:
+//  ADAPTER ring replaces the display's acrylic back plate and is held by the
+//  display's OWN two M2.5 screws (no new M2.5 screws needed). Its skirt holds
+//  two M3 heat-set inserts (M3 x 4 x 4.2: hole 4.0 x 7 deep) facing sideways.
+//  POD (cup) slides over the skirt and is held by two M3 x 8 screws through
+//  its side wall into those inserts, so it comes off without touching the
+//  magnet plate. The CAN module and 3.3 V regulator sit inside on VHB tape.
+//  The flat back takes a 40 mm round steel phone-mount plate in a pocket.
 
 part = "assembly";
 
@@ -34,10 +37,20 @@ inner_h    = 15.0;   // room inside for CAN module, regulator, plugs and wires
 pod_h      = back_t + inner_h;
 edge_ch    = 1.0;    // chamfer on the back edge
 
-boss_d     = 5.6;   // stays inside the 48 mm outline
-screw_hole = 2.8;    // M2.5 clearance
-head_d     = 5.0;    // counterbore for an M2.5 pan / socket head
-head_h     = 2.0;
+// adapter ring
+plexi_t    = 2.0;    // thickness of the acrylic plate it replaces: MEASURE
+head_cb    = 1.8;    // recess for the display's own M2.5 screw heads
+ring_t     = plexi_t + head_cb;
+ring_id    = 34;
+skirt_od   = 43.6;   // slides inside the pod (pod inside = 44)
+skirt_t    = 1.8;
+skirt_h    = 8;
+screw_hole = 2.8;    // display's M2.5 screws
+head_d     = 5.0;
+ins_hole   = 4.0;    // M3 heat-set insert, kit rule: hole = D3
+ins_depth  = 7;      // deep enough that an M3 x 8 screw doesn't bottom out
+side_z     = 13.4;   // height of the two side screws
+side_hole  = 3.4;    // M3 clearance in the pod wall
 
 plate_d    = 40.4;   // 40 mm round magnet plate + clearance
 plate_t    = 0.6;    // pocket depth (plates are ~0.5 mm)
@@ -80,27 +93,36 @@ module pod() {
         }
         translate([0, 0, back_t]) cylinder(d = pod_d - 2 * wall, h = pod_h);   // cavity
       }
-      for (a = screw_a) at_angle(a, screw_r) cylinder(d = boss_d, h = pod_h);  // bosses
       // zip-tie bar: a bridge on the floor just inside the cable notch
       rotate([0, 0, cable_a]) translate([pod_d / 2 - wall - 9, 0, back_t]) difference() {
         translate([-2.5, -(cable_w / 2 + 3), 0]) cube([5, cable_w + 6, tie_h + 2]);
         translate([-3, -(cable_w / 2 + 1), -0.01]) cube([6, cable_w + 2, tie_h]);
       }
     }
-    // magnet plate pocket in the back face
-    translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);
-    // screw holes and head counterbores
-    for (a = screw_a) at_angle(a, screw_r) {
-      translate([0, 0, -1]) cylinder(d = screw_hole, h = pod_h + 2);
-      translate([0, 0, -0.01]) cylinder(d = head_d, h = head_h + plate_t);
-    }
-    // cable notch, open at the rim
-    rotate([0, 0, cable_a])
+    translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);      // magnet plate pocket
+    for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z])          // side M3 screws
+      rotate([0, 90, 0]) cylinder(d = side_hole, h = 8, center = true);
+    rotate([0, 0, cable_a])                                            // cable notch
       translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
         cube([wall + 2, cable_w, cable_h + 1]);
-    // trim anything outside the round outline (boss edges)
-    difference() { translate([0, 0, -1]) cylinder(d = pod_d + 20, h = pod_h + 2);
-                   translate([0, 0, -2]) cylinder(d = pod_d - 0.01, h = pod_h + 4); }
+  }
+}
+
+module adapter() {   // modelled in place: ring on the pod rim, skirt hanging into the pod
+  difference() {
+    union() {
+      translate([0, 0, pod_h]) difference() { cylinder(d = pod_d, h = ring_t); translate([0, 0, -1]) cylinder(d = ring_id, h = ring_t + 2); }
+      translate([0, 0, pod_h - skirt_h]) difference() { cylinder(d = skirt_od, h = skirt_h + 0.01); translate([0, 0, -1]) cylinder(d = skirt_od - 2 * skirt_t, h = skirt_h + 2); }
+      for (sx = [-1, 1]) translate([sx * 17.4 - 4, -4, pod_h - skirt_h]) cube([8, 8, skirt_h]);
+    }
+    for (a = screw_a) at_angle(a, screw_r) {
+      translate([0, 0, pod_h - skirt_h - 1]) cylinder(d = 6, h = skirt_h + 1);        // skirt gap for the screw head
+      translate([0, 0, pod_h - 1]) cylinder(d = screw_hole, h = ring_t + 2);
+      translate([0, 0, pod_h - 0.01]) cylinder(d = head_d, h = head_cb + 0.01);
+    }
+    for (sx = [-1, 1]) translate([sx * (skirt_od / 2 - ins_depth / 2 + 0.5), 0, side_z])
+      rotate([0, 90, 0]) cylinder(d = ins_hole, h = ins_depth + 1, center = true);
+    rotate([0, 0, cable_a]) translate([15, -4, pod_h - skirt_h - 1]) cube([10, 8, skirt_h + 1]);
   }
 }
 
@@ -152,17 +174,20 @@ module boards_standin() {
 module plate_standin() { color("#222") translate([0, 0, -0.5]) cylinder(d = 40, h = 0.5); }
 
 if (part == "pod") pod();
+else if (part == "adapter") adapter();
 else if (part == "obdbox") obdbox();
 else if (part == "obdlid") obdlid();
 else if (part == "exploded") {
   color("#d07a2c") pod();
   boards_standin();
   translate([0, 0, -18]) plate_standin();
-  translate([0, 0, pod_h + 22]) display_standin();
+  color("#5b6270") translate([0, 0, 22]) adapter();
+  translate([0, 0, pod_h + ring_t + 44]) display_standin();
 } else {
   color("#d07a2c") pod();
   boards_standin();
   plate_standin();
-  translate([0, 0, pod_h]) display_standin();
+  color("#5b6270") adapter();
+  translate([0, 0, pod_h + ring_t]) display_standin();
   translate([70, 0, 0]) { color("#d07a2c") obdbox(); color("#c9c9c9") translate([0, 0, box_out[2] + 14]) rotate([180, 0, 0]) obdlid(); }
 }
