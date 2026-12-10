@@ -1,8 +1,9 @@
 #pragma once
 // =====================================================================
 //  config.h - everything specific to YOUR board and wiring lives here.
-//  Fill in the pins from your display board's schematic or the
-//  maker's example code, then set PINS_CONFIRMED to 1.
+//  Board: Elecrow CrowPanel 1.28" HMI ESP32 Rotary Display
+//  (silkscreen "ESP32 Display 1.28 V1.1"; ESP32-S3R8, 16 MB flash,
+//  8 MB OPI PSRAM). Pins below are from Elecrow's own example code.
 // =====================================================================
 
 // ---- Mode ------------------------------------------------------------
@@ -11,42 +12,49 @@
 #define DEMO_MODE 1
 
 // Set to 1 once every pin below matches your board.
-#define PINS_CONFIRMED 0
+#define PINS_CONFIRMED 1
 
 // ---- Round display (GC9A01, 240x240, SPI) -----------------------------
-#define LCD_SCLK   -1
-#define LCD_MOSI   -1
-#define LCD_DC     -1
-#define LCD_CS     -1
-#define LCD_RST    -1
-#define LCD_BL     -1     // backlight (PWM)
+#define LCD_SCLK   10
+#define LCD_MOSI   11
+#define LCD_DC     3
+#define LCD_CS     9
+#define LCD_RST    14
+#define LCD_BL     46     // backlight (PWM)
 #define LCD_INVERT true   // GC9A01 panels are usually inverted
 
 // ---- Touch (CST816S / CST816D, I2C) ------------------------------------
-#define TP_SDA     -1
-#define TP_SCL     -1
-#define TP_INT     -1
-#define TP_RST     -1
+#define TP_SDA     6
+#define TP_SCL     7
+#define TP_INT     5
+#define TP_RST     13
 #define TP_ADDR    0x15
 
 // ---- Rotary knob (quadrature encoder) ----------------------------------
-#define ENC_A      -1
-#define ENC_B      -1
+#define ENC_A      45
+#define ENC_B      42
+// Pressing the knob: tap and hold, same as touching the screen. -1 = none.
+#define KNOB_BTN   41
 #define ENC_STEPS_PER_DETENT 4   // try 2 if one click moves two pages
 #define ENC_REVERSE 0            // 1 if turning right goes backwards
 
 // ---- Board power latch -------------------------------------------------
-// Some knob boards need a GPIO held high to keep the screen powered.
-// Leave -1 if yours does not.
-#define BOARD_PWR_EN -1
+// GPIO1 switches power to the screen and touch chip (high = on).
+#define BOARD_PWR_EN 1
+// Red power LED on the board, lit when LOW. Kept off so it doesn't glow
+// in the cabin at night. -1 = leave it alone.
+#define POWER_LED  40
 
 // ---- CAN module (SN65HVD230) -------------------------------------------
-// Use two free GPIOs from the side header (the UART TX/RX pins work).
-#define CAN_TX     -1     // to module CTX
-#define CAN_RX     -1     // to module CRX
-// If the module's 3V3 pin is wired to a GPIO (saves ~10 mA when parked),
-// put that GPIO here. Leave -1 if the module is on the 3.3V rail.
-#define CAN_PWR    -1
+// Wired to the 4-pin UART plug (GND, 5V, TX, RX).
+#define CAN_TX     43     // UART plug "TX" -> module CTX
+#define CAN_RX     44     // UART plug "RX" -> module CRX
+// GPIO2 switches the 5V pin on the UART and I2C plugs (high = on).
+// The SN65HVD230 is a 3.3V chip, so feed that 5V through a small
+// 3.3V regulator (e.g. AMS1117-3.3) to the module's 3V3 pin.
+// Switching it also keeps the module off while the chip boots, so the
+// boot messages the ESP32 prints on GPIO43 never reach the car's bus.
+#define CAN_PWR    2
 
 // ---- Power behaviour ---------------------------------------------------
 #define NO_CAN_MS        3000    // no ECU reply this long = car is off

@@ -18,10 +18,9 @@ static LGFX_Sprite spr(&lcd);
 
 void setup() {
   Serial.begin(115200);
-#if BOARD_PWR_EN >= 0
-  gpio_hold_dis((gpio_num_t)BOARD_PWR_EN);
-  pinMode(BOARD_PWR_EN, OUTPUT);
-  digitalWrite(BOARD_PWR_EN, HIGH);
+#if POWER_LED >= 0
+  pinMode(POWER_LED, OUTPUT);
+  digitalWrite(POWER_LED, HIGH);      // LED off
 #endif
   settingsLoad();
 
@@ -30,6 +29,15 @@ void setup() {
 #else
   powerWakeCheck();   // after a sleep check-in: back to sleep if the car is off
   obdBegin();
+#endif
+
+  // Screen power on only once we're staying awake, so the 10 s sleep
+  // check-ins don't power the panel.
+#if BOARD_PWR_EN >= 0
+  gpio_hold_dis((gpio_num_t)BOARD_PWR_EN);
+  pinMode(BOARD_PWR_EN, OUTPUT);
+  digitalWrite(BOARD_PWR_EN, HIGH);
+  delay(20);
 #endif
 
 #if LCD_BL >= 0

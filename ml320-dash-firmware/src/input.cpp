@@ -45,6 +45,9 @@ void inputBegin(LGFX* lcd) {
   attachInterrupt(digitalPinToInterrupt(ENC_A), encIsr, CHANGE);
   attachInterrupt(digitalPinToInterrupt(ENC_B), encIsr, CHANGE);
 #endif
+#if KNOB_BTN >= 0
+  pinMode(KNOB_BTN, INPUT_PULLUP);
+#endif
 }
 
 void inputTask() {
@@ -54,10 +57,12 @@ void inputTask() {
   while (c - used >= ENC_STEPS_PER_DETENT) { used += ENC_STEPS_PER_DETENT; inputInject(EV_ROT, ENC_REVERSE ? -1 : 1); }
   while (used - c >= ENC_STEPS_PER_DETENT) { used -= ENC_STEPS_PER_DETENT; inputInject(EV_ROT, ENC_REVERSE ? 1 : -1); }
 
-  // Touch: tap on release, hold after HOLD_MS.
-  if (!L) return;
-  int32_t x, y;
-  bool now = L->getTouch(&x, &y) > 0;
+  // Touch or knob press: tap on release, hold after HOLD_MS.
+  bool now = false;
+  if (L) { int32_t x, y; now = L->getTouch(&x, &y) > 0; }
+#if KNOB_BTN >= 0
+  if (digitalRead(KNOB_BTN) == LOW) now = true;
+#endif
   uint32_t t = millis();
   if (now && !down) { down = true; holdFired = false; downAt = t; }
   if (now && down && !holdFired && t - downAt >= HOLD_MS) { holdFired = true; inputInject(EV_HOLD); }

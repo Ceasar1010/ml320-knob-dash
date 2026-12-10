@@ -7,16 +7,31 @@ trouble codes, four-tap power-off, idle-off and sleep behaviour.
 ## Status
 
 - Written, **not yet compiled or run**. Expect a round of small fixes on the first build.
-- Board pins are **not filled in yet**. They depend on the exact display board model.
-- Assumes a GC9A01 240x240 panel with CST816 touch, which is what most 1.28" round knob boards use.
-  If your board differs, only `src/display.hpp` needs to change.
+- Board: **Elecrow CrowPanel 1.28" HMI ESP32 Rotary Display** (silkscreen "ESP32 Display 1.28 V1.1",
+  ESP32-S3R8, GC9A01 240x240, CST816D touch). Pins in `include/config.h` come from Elecrow's example code.
+- Pressing the knob works like touching the screen: press to tap, press and hold for settings.
+
+## CAN module wiring (UART plug)
+
+The 4-pin UART plug on the back carries GND, 5V, TX (GPIO43) and RX (GPIO44). Its 5V is switched by
+GPIO2, so the firmware can power the CAN module off when parked.
+
+| UART plug | Goes to |
+|---|---|
+| GND | module GND and regulator GND |
+| 5V | 3.3V regulator input (e.g. AMS1117-3.3 mini board) |
+| TX | module CTX |
+| RX | module CRX |
+| (regulator 3.3V out) | module 3V3 |
+
+The SN65HVD230 is a 3.3V chip: don't feed it the 5V directly.
+CANH and CANL from the module go to OBD pins 6 and 14.
 
 ## Setup
 
 1. Install VS Code and the **PlatformIO IDE** extension.
 2. Open this folder in VS Code (File > Open Folder).
-3. Fill in the pins in `include/config.h` from your board's schematic or example code,
-   then set `PINS_CONFIRMED` to `1`.
+3. The pins in `include/config.h` are already set for the CrowPanel 1.28".
 4. Leave `DEMO_MODE 1` for the first flash.
 5. Plug the board in with the USB-C data cable and click **Upload** (the right-arrow in the
    blue status bar). The first build downloads the ESP32 tools, which takes a few minutes.
@@ -53,8 +68,7 @@ The demo starts with a cold engine, so "Warming up" shows for the first half min
 
 ## Step 2: in the car
 
-1. Wire the CAN module (see the wiring diagram), set `CAN_TX` / `CAN_RX` (and `CAN_PWR` if the
-   module's 3V3 comes from a GPIO).
+1. Wire the CAN module to the UART plug (see "CAN module wiring" above).
 2. Set `DEMO_MODE 0` and upload.
 3. Plug into the OBD port with the ignition on. The serial monitor should show `CAN started`,
    and the gauges should show real speed, RPM and coolant.

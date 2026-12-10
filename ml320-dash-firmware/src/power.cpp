@@ -11,6 +11,11 @@ static void armAndSleep() {
   digitalWrite(LCD_BL, LOW);
   gpio_hold_en((gpio_num_t)LCD_BL);
 #endif
+#if BOARD_PWR_EN >= 0
+  pinMode(BOARD_PWR_EN, OUTPUT);        // screen and touch power off while asleep
+  digitalWrite(BOARD_PWR_EN, LOW);
+  gpio_hold_en((gpio_num_t)BOARD_PWR_EN);
+#endif
   gpio_deep_sleep_hold_en();            // keeps held pins (backlight, CAN power) as set
   esp_sleep_enable_timer_wakeup((uint64_t)PROBE_INTERVAL_S * 1000000ULL);
 #if CAN_PWR < 0 && CAN_RX >= 0
