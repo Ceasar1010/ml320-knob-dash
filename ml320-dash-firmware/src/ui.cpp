@@ -2,6 +2,7 @@
 #include "data.h"
 #include "obd.h"
 #include "scan.h"
+#include "cam.h"
 #include "config.h"
 #include <math.h>
 #if DEMO_MODE
@@ -14,7 +15,7 @@
 static LGFX* L = nullptr;
 static LGFX_Sprite* S = nullptr;
 
-enum Mode : uint8_t { M_BOOT, M_GAUGE, M_SETTINGS, M_CONFIRM, M_POWEROFF, M_IDLEOFF, M_MANUALOFF, M_DEMOSLEEP, M_SCAN };
+enum Mode : uint8_t { M_BOOT, M_GAUGE, M_SETTINGS, M_CONFIRM, M_POWEROFF, M_IDLEOFF, M_MANUALOFF, M_DEMOSLEEP, M_SCAN, M_CAMERA };
 static Mode mode = M_BOOT;
 static uint32_t modeAt = 0;
 
@@ -186,10 +187,10 @@ static void thermoTrack(uint32_t dt) {
 //  Settings menu definition
 // ---------------------------------------------------------------------
 enum Field : uint8_t { SF_SPEED, SF_TEMP, SF_PRES, SF_BRIGHT, SF_NIGHT, SF_NIGHTBR, SF_COOL, SF_SHIFT, SF_ACCENT,
-                       SF_SLEEP, SF_IDLE, SF_IDLEWHEN, SF_N };
+                       SF_SLEEP, SF_IDLE, SF_IDLEWHEN, SF_CAM, SF_GUIDES, SF_N };
 static const char* const FIELD_LABEL[SF_N] = {"Speed", "Temperature", "Pressure", "Brightness", "Night mode",
                                                "Night bright", "Coolant warn", "Shift light", "Accent",
-                                               "Sleep after", "Idle off", "Idle means"};
+                                               "Sleep after", "Idle off", "Idle means", "Rear camera", "Guide lines"};
 static const int16_t V_2[] = {0, 1}, V_3[] = {0, 1, 2}, V_BR[] = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100},
                      V_SHIFT[] = {0, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400}, V_ACC[] = {0, 1, 2, 3, 4},
                      V_SLEEP[] = {15, 30, 60, 120}, V_IDLE[] = {0, 5, 10, 15, 20, 30},
@@ -197,7 +198,7 @@ static const int16_t V_2[] = {0, 1}, V_3[] = {0, 1, 2}, V_BR[] = {10, 20, 30, 40
 static int16_t V_COOL[21];
 static const int16_t* fieldVals(Field f, uint8_t& n) {
   switch (f) {
-    case SF_SPEED: case SF_TEMP: case SF_IDLEWHEN: case SF_NIGHT: n = 2; return V_2;
+    case SF_SPEED: case SF_TEMP: case SF_IDLEWHEN: case SF_NIGHT: case SF_CAM: case SF_GUIDES: n = 2; return V_2;
     case SF_NIGHTBR: n = 7; return V_NBR;
     case SF_PRES: n = 3; return V_3;
     case SF_BRIGHT: n = 10; return V_BR;
@@ -214,6 +215,7 @@ static int getField(Field f) {
     case SF_BRIGHT: return set.bright; case SF_NIGHT: return set.night; case SF_NIGHTBR: return set.nightBr;
     case SF_COOL: return set.coolWarn; case SF_SHIFT: return set.shift;
     case SF_ACCENT: return set.accent; case SF_SLEEP: return set.sleepS; case SF_IDLE: return set.idleMin;
+    case SF_CAM: return set.cam; case SF_GUIDES: return set.guides;
     default: return set.idleWhen;
   }
 }
@@ -223,6 +225,7 @@ static void setField(Field f, int v) {
     case SF_BRIGHT: set.bright = v; break; case SF_NIGHT: set.night = v; break; case SF_NIGHTBR: set.nightBr = v; break;
     case SF_COOL: set.coolWarn = v; break; case SF_SHIFT: set.shift = v; break;
     case SF_ACCENT: set.accent = v; break; case SF_SLEEP: set.sleepS = v; break; case SF_IDLE: set.idleMin = v; break;
+    case SF_CAM: set.cam = v; break; case SF_GUIDES: set.guides = v; break;
     default: set.idleWhen = v; break;
   }
 }
@@ -233,7 +236,7 @@ static void fieldText(Field f, int v, char* o, size_t n) {
     case SF_TEMP: snprintf(o, n, "%s", v ? "C" : "F"); break;
     case SF_PRES: snprintf(o, n, "%s", PRES[v % 3]); break;
     case SF_BRIGHT: case SF_NIGHTBR: snprintf(o, n, "%d%%", v); break;
-    case SF_NIGHT: snprintf(o, n, "%s", v ? "On" : "Off"); break;
+    case SF_NIGHT: case SF_CAM: case SF_GUIDES: snprintf(o, n, "%s", v ? "On" : "Off"); break;
     case SF_COOL: if (set.tempU) snprintf(o, n, "%d C", v); else snprintf(o, n, "%d F", (int)lroundf(v * 1.8f + 32)); break;
     case SF_SHIFT: if (v) snprintf(o, n, "%d rpm", v); else snprintf(o, n, "Off"); break;
     case SF_ACCENT: snprintf(o, n, "%s", ACCENT_NAMES[v % 5]); break;
@@ -588,6 +591,26 @@ static void drawBoot() {
   text(canActive() ? "Connecting to CAN..." : "Waiting for CAN...", 120, 204, F_S, FAINT, textdatum_t::middle_center, 0.8f);
 }
 
+// Rear camera view: the picture full screen, with optional parking guide lines.
+// Lines are fixed (not steering-linked): red = very close, amber = close, green = room to go.
+static bool camDismissed = false;   // tapped away for this reverse
+static void drawCamera() {
+  camDraw(S);
+  if (set.guides) {
+    struct Band { int y0, y1; uint32_t col; } bands[] = {{232, 196, WARN}, {196, 162, AMB}, {162, 126, OKG}};
+    auto xl = [](int y) { return 54 + (232 - y) * 34 / 106; };   // left line: 54,232 -> 88,126
+    for (auto& b : bands) {
+      uint16_t c = c565(b.col);
+      S->drawWideLine(xl(b.y0), b.y0, xl(b.y1), b.y1, 1.5f, c);
+      S->drawWideLine(240 - xl(b.y0), b.y0, 240 - xl(b.y1), b.y1, 1.5f, c);
+      S->drawWideLine(xl(b.y1), b.y1, xl(b.y1) + 14, b.y1, 1.5f, c);
+      S->drawWideLine(240 - xl(b.y1), b.y1, 240 - xl(b.y1) - 14, b.y1, 1.5f, c);
+    }
+  }
+  S->fillRoundRect(100, 14, 40, 18, 9, c565(0x000000));
+  text("REAR", 120, 23, F_SB, INK, textdatum_t::middle_center, 0.7f);
+}
+
 // Car scan screen. Text stays inside the ring (y 46..192), as on the codes page.
 static void drawScan() {
   const ScanStatus& s = scanStatus();
@@ -738,6 +761,9 @@ void uiEvent(const Event& e) {
       return;
     case M_GAUGE:     gaugeEvent(e); return;
     case M_SETTINGS:  settingsEvent(e); return;
+    case M_CAMERA:      // tap: back to the gauges until the next time you reverse
+      if (e.type != EV_ROT) { camDismissed = true; setMode(M_GAUGE); }
+      return;
     case M_SCAN:
       if (e.type == EV_ROT) return;
       if (scanStatus().phase == SC_SAVING) return;
@@ -772,6 +798,13 @@ bool uiUpdate() {
     for (uint8_t g = 0; g < G_COUNT; g++)
       if (GAUGES[g].kind != K_NONE && car.have[g] && (!hasPeak[g] || car.v[g] > peak[g])) { peak[g] = car.v[g]; hasPeak[g] = true; }
 
+  // Rear camera: switch to it when it starts sending, back when it stops.
+  camSetEnabled(set.cam);
+  bool camOn = camLive();
+  if (!camOn) camDismissed = false;
+  if (camOn && !camDismissed && (mode == M_GAUGE || mode == M_IDLEOFF)) { idleMs = 0; setMode(M_CAMERA); }
+  if (mode == M_CAMERA && !camOn) setMode(M_GAUGE);
+
   switch (mode) {
     case M_BOOT:     if (now - modeAt > BOOT_MS) setMode(M_GAUGE); break;
     case M_SCAN:     if (!scanBusy() && scanStatus().doneAt && now - scanStatus().doneAt > 60000) scanExit(); break;
@@ -796,7 +829,7 @@ bool uiUpdate() {
     default: break;
   }
 
-  if (mode != M_BOOT && mode != M_POWEROFF && mode != M_SCAN) {
+  if (mode != M_BOOT && mode != M_POWEROFF && mode != M_SCAN && mode != M_CAMERA) {
     if (!can) {
       if (!noCanSince) noCanSince = now;
       uint32_t since = max(noCanSince, lastInput);
@@ -827,6 +860,7 @@ void uiDraw() {
     case M_CONFIRM:  drawConfirm(); break;
     case M_POWEROFF: drawPowerOff(); break;
     case M_SCAN:     drawScan(); break;
+    case M_CAMERA:   drawCamera(); break;
     default: break;
   }
   uint32_t since;

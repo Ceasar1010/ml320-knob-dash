@@ -110,6 +110,7 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <div class="seg" id="ign" role="group" aria-label="Ignition">
         <button data-v="off">Ignition off</button><button data-v="on">Ignition on</button><button data-v="run">Engine running</button>
       </div>
+      <div class="seg" id="gearSel" role="group" aria-label="Gear selector"><button data-g="D" aria-pressed="true">Drive</button><button data-g="R">Reverse</button></div>
       <div class="row"><label for="thr">Throttle</label><input type="range" id="thr" min="0" max="100" value="45"><output id="thrO">45%</output></div>
       <div class="row"><label for="grade">Grade</label><input type="range" id="grade" min="0" max="8" step="0.5" value="0"><output id="gradeO">0%</output></div>
       <div class="row"><span>Time</span><div class="seg" id="warp" role="group" aria-label="Simulation speed"><button data-v="1">Real time</button><button data-v="4">4x</button><button data-v="60">60x</button></div><span></span></div>
@@ -234,7 +235,7 @@ const FAULTS={P0217:s=>s.clt>110,P0562:s=>running()&&s.volt<12,P0128:s=>s.fTherm
 const WARM_C=60,THERMO_C=75,COLD='#62d0ff';
 function addDtc(code,type){const e=sim.dtc.find(d=>d.code===code);if(e){if(type==='stored')e.type='stored'}else sim.dtc.push({code,type})}
 
-const DEF={speedU:'mph',tempU:'F',presU:'psi',bright:80,night:false,nightBr:20,coolWarn:105,shift:3800,accent:'ice',sleep:30,idleMin:10,idleWhen:'either',gauges:{}};
+const DEF={speedU:'mph',tempU:'F',presU:'psi',bright:80,night:false,nightBr:20,coolWarn:105,shift:3800,accent:'ice',sleep:30,idleMin:10,idleWhen:'either',cam:true,guides:true,gauges:{}};
 G.forEach(g=>DEF.gauges[g.id]=!g.off);
 let set=JSON.parse(JSON.stringify(DEF));
 try{const s=JSON.parse(localStorage.getItem('knobdash.settings')||'null');if(s)set={...set,...s,gauges:{...DEF.gauges,...(s.gauges||{})}}}catch(e){}
@@ -270,6 +271,8 @@ const SET=[
  {l:'Sleep after',k:'sleep',o:[15,30,60,120],f:v=>v<60?v+' s':v/60+' min'},
  {l:'Idle off',k:'idleMin',o:[0,5,10,15,20,30],f:v=>v?v+' min':'Off'},
  {l:'Idle means',k:'idleWhen',o:['either','engine'],f:v=>v==='either'?'Stopped or off':'Engine off'},
+ {l:'Rear camera',k:'cam',o:[false,true],f:v=>v?'On':'Off'},
+ {l:'Guide lines',k:'guides',o:[false,true],f:v=>v?'On':'Off'},
  {l:'Gauges',sub:1},
  {l:'Reset peaks',act:'peaks'},
  {l:'Car scan',act:'scan'},
@@ -286,6 +289,7 @@ function logLine(t){const li=document.createElement('li');li.textContent=t;const
 const stored=()=>ui.dtc.list.filter(d=>d.type==='stored'),pending=()=>ui.dtc.list.filter(d=>d.type==='pending');
 const pages=()=>G.filter(g=>set.gauges[g.id]);
 const can=()=>sim.ign!=='off';
+const camLive=()=>set.cam&&sim.reverse&&sim.ign!=='off'&&performance.now()-sim.revAt>=1500;
 const running=()=>sim.ign==='run'&&sim.crankT<=0;
 
 /* ---------- simulation ---------- */
@@ -328,6 +332,7 @@ function act(type,d=0){
  if(ui.mode==='idleoff'){ui.mode='gauge';return'Woke manually from idle screen-off'}
  if(ui.mode==='off'){const m=ui.manualOff;boot(now);ui.noCanT=null;ui.manualOff=false;return m?'Woke manually before the next drive':'Woke the display'}
  if(ui.mode==='boot')return'Ignored while booting';
+ if(ui.mode==='camera'){if(type==='rot')return'';ui.camDismissed=true;ui.mode='gauge';return'Camera hidden until the next reverse'}
  if(ui.mode==='scan'){if(type==='rot')return'';const S=ui.scan;if(S.phase==='saving')return'Wait for it to finish saving';if(S.phase==='listen'||S.phase==='discover'){scanStop(now);return'Stopping the scan'}ui.mode='gauge';ui.noCanT=null;return'Left the scan, normal gauges back'}
  if(ui.mode==='poweroff'){if(type==='rot'){ui.mode='gauge';ui.taps=[];return'Power-off cancelled'}return'Turn the knob to cancel'}
  if(ui.mode==='gauge'){
@@ -414,6 +419,15 @@ function syncPanel(){
 }
 function setIgn(v){if(v==='run'&&sim.ign!=='run')sim.crankT=1.2;sim.ign=v;syncPanel()}
 $('ign').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setIgn(b.dataset.v)});
+// Reverse powers the rear camera (it hangs off the reverse lights). It needs ~1.5 s to boot and
+// for the dash to join its Wi-Fi, then the dash switches to the camera view by itself.
+function setGear(g){
+ sim.reverse=g==='R';sim.revAt=performance.now();
+ if(sim.reverse){if(sim.ign!=='run')setIgn('run');sim.thr=0;sim.v=0;syncPanel();logLine(set.cam?'Reverse: rear camera powering up':'Reverse (Rear camera is off in Settings)')}
+ else logLine('Out of reverse: camera off');
+ document.querySelectorAll('#gearSel button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.g==='R')===sim.reverse));
+}
+$('gearSel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setGear(b.dataset.g)});
 $('warp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sim.warp=+b.dataset.v;syncPanel()}});
 $('thr').oninput=e=>{sim.thr=+e.target.value;syncPanel()};
 $('grade').oninput=e=>{sim.grade=+e.target.value;syncPanel()};
@@ -445,7 +459,7 @@ function table(){
  const st=sim.ign==='off'?'Ignition off, no CAN traffic':sim.crankT>0?'Cranking':sim.ign==='on'?'Ignition on, engine off':`Running in gear ${sim.gear} at ${fmt('speed',sim.v).join(' ')}`;
  const off=ui.manualOff?(ui.armed?'off, wakes on next drive':'off, waiting for the car to shut down'):'asleep';
  const gz=ui.idleS>0&&set.idleMin?'idle '+mmss(ui.idleS)+' of '+set.idleMin+':00':'showing gauges';
- $('status').textContent=st+' · display '+({off,boot:'booting',gauge:gz,settings:'in settings',confirm:'asking to clear codes',scan:'running a car scan',poweroff:'powering off',idleoff:'screen off (idle), still watching CAN'}[ui.mode]);
+ $('status').textContent=st+' · display '+({off,boot:'booting',gauge:gz,settings:'in settings',confirm:'asking to clear codes',scan:'running a car scan',camera:'showing the rear camera',poweroff:'powering off',idleoff:'screen off (idle), still watching CAN'}[ui.mode]);
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(set,null,2));$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked, select the text'}setTimeout(()=>$('copy').textContent='Copy JSON',1600)};
 $('reset').onclick=()=>{set=JSON.parse(JSON.stringify(DEF));ui.page=0;save();toast('Defaults restored')};
@@ -500,6 +514,32 @@ function drawScan(now){
  txt(l3,120,154,F(500,11),'#9aa6b2');
  const busy=S.phase!=='done';
  txt(busy?(S.phase==='saving'?'Please wait':'Tap to stop'):'Tap to exit',120,180,F(500,11),'#6f7c89');
+}
+
+/* ---------- rear camera view (mirrors drawCamera() in ui.cpp) ---------- */
+// A drawn stand-in for the camera picture: a driveway, a fence and a bin behind the car.
+function drawCamera(now){
+ const sky=c.createLinearGradient(0,0,0,110);sky.addColorStop(0,'#5d7e9c');sky.addColorStop(1,'#9fb3c3');
+ c.fillStyle=sky;c.fillRect(0,0,240,110);
+ c.fillStyle='#4a6b3a';c.fillRect(0,96,240,24);                     // lawn
+ c.fillStyle='#7a6248';for(let x=0;x<240;x+=14)c.fillRect(x,70,10,34); // fence
+ c.fillStyle='#5b4a38';c.fillRect(0,78,240,4);c.fillRect(0,94,240,4);
+ const g=c.createLinearGradient(0,110,0,240);g.addColorStop(0,'#6d6e6b');g.addColorStop(1,'#4a4b49');
+ c.fillStyle=g;c.beginPath();c.moveTo(0,240);c.lineTo(84,110);c.lineTo(156,110);c.lineTo(240,240);c.closePath();c.fill();
+ c.fillStyle='#3c4a36';c.beginPath();c.moveTo(0,110);c.lineTo(84,110);c.lineTo(0,240);c.fill();c.beginPath();c.moveTo(240,110);c.lineTo(156,110);c.lineTo(240,240);c.fill();
+ // wheelie bin, slightly off to one side
+ c.fillStyle='#2f5d3a';c.fillRect(150,122,30,36);c.fillStyle='#244a2e';c.fillRect(147,118,36,7);
+ c.fillStyle='#111';c.beginPath();c.arc(155,159,4,0,7);c.arc(175,159,4,0,7);c.fill();
+ // a touch of grain so it reads as a camera picture
+ c.fillStyle='rgba(255,255,255,.04)';for(let i=0;i<120;i++)c.fillRect(Math.random()*240,Math.random()*240,1,1);
+ if(set.guides){
+  const xl=y=>54+(232-y)*34/106,B=[[232,196,WARN],[196,162,AMB],[162,126,OKG]];
+  c.lineWidth=3;c.lineCap='round';
+  for(const[y0,y1,col]of B){c.strokeStyle=col;c.beginPath();
+   c.moveTo(xl(y0),y0);c.lineTo(xl(y1),y1);c.lineTo(xl(y1)+14,y1);
+   c.moveTo(240-xl(y0),y0);c.lineTo(240-xl(y1),y1);c.lineTo(240-xl(y1)-14,y1);c.stroke()}
+ }
+ pill(100,14,40,18,'#000');txt('REAR',120,23.5,F(700,10),'#f4f6f8');
 }
 
 /* ---------- drawing ---------- */
@@ -697,7 +737,7 @@ function drawBoot(now){
 function draw(now){
  c.setTransform(PX,0,0,PX,0,0);c.fillStyle='#000';c.fillRect(0,0,240,240);
  if(ui.mode==='off'||ui.mode==='idleoff')return;
- if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else if(ui.mode==='scan')drawScan(now);else drawSettings();
+ if(ui.mode==='boot')drawBoot(now);else if(ui.mode==='gauge')drawGauges(now);else if(ui.mode==='confirm')drawConfirm();else if(ui.mode==='poweroff')drawPowerOff(now);else if(ui.mode==='scan')drawScan(now);else if(ui.mode==='camera')drawCamera(now);else drawSettings();
  if(ui.holdT!=null){const p=clamp((now-ui.holdT)/700);arc(117,-Math.PI/2,-Math.PI/2+Math.PI*2*p,4,'rgba(255,255,255,.85)','round')}
  if(ui.toast&&now<ui.toast.until){c.font=F(600,12);const w=c.measureText(ui.toast.t).width+24;pill(120-w/2,186,w,24,'#e9edf1');txt(ui.toast.t,120,198.5,F(600,12),'#0d1013')}
  const b=(set.night?Math.min(set.nightBr,set.bright):set.bright)/100;
@@ -716,6 +756,10 @@ function power(now){
   if(can()){boot(now);ui.noCanT=null}return}
  if(ui.mode==='boot'){if(now-ui.bootT>BOOT_MS)ui.mode='gauge';return}
  if(ui.mode==='scan'){scanStep(now);return}
+ // Rear camera: switch to it while frames arrive, back to the gauges when they stop.
+ const cam=camLive();if(!cam)ui.camDismissed=false;
+ if(cam&&!ui.camDismissed&&(ui.mode==='gauge'||ui.mode==='idleoff')){ui.mode='camera';ui.idleS=0;logLine('Rear camera connected: showing the camera')}
+ if(ui.mode==='camera'){if(!cam){ui.mode='gauge';logLine('Camera stopped: back to the gauges')}return}
  if(!can()){if(ui.noCanT==null)ui.noCanT=now;const since=Math.max(ui.noCanT,ui.lastIn),left=set.sleep*1000-(now-since);ui.sleepLeft=Math.max(0,Math.ceil(left/1000));
   if(left<=0){ui.mode='off';ui.edit=false;ui.manualOff=false;logLine('No CAN traffic → display went to sleep')}}
  else ui.noCanT=null;

@@ -10,6 +10,7 @@
 #include "ui.h"
 #include "power.h"
 #include "scan.h"
+#include "cam.h"
 #if DEMO_MODE
 #include "demo.h"
 #endif
@@ -54,7 +55,8 @@ void setup() {
   }
   inputBegin(&lcd);
   uiBegin(&lcd, &spr);
-  Serial.println("Knob dash ready. Serial keys: a/d turn, t tap, h hold; S scan, R record tool, X stop, L list, F dump files.");
+  camBegin();
+  Serial.println("Knob dash ready. Serial keys: a/d turn, t tap, h hold; S scan, R record tool, X stop, L list, F dump files; c camera test.");
 }
 
 void loop() {
@@ -71,6 +73,7 @@ void loop() {
       case 'X': scanStop(); break;
       case 'L': scanListFiles(); break;
       case 'F': scanDumpSerial(); break;     // print the saved files
+      case 'c': camDemoToggle(); break;      // rear camera test picture, as if reversing
       default:
 #if DEMO_MODE
         demoKey(c);

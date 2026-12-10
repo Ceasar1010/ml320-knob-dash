@@ -134,6 +134,22 @@ minute after it finishes).
 
 Upgrading from an older build resets settings once (the settings layout changed).
 
+## Rear camera
+
+An optional Wi-Fi backup camera (see `../rearcam-firmware`). The camera runs off the reverse
+lights; when it starts sending pictures the dash switches to the camera view by itself, and back
+to the gauges when it stops.
+
+- Turn it on in Settings > **Rear camera** (off by default, so the dash's Wi-Fi stays off if you
+  have no camera). **Guide lines** shows fixed parking lines: red very close, amber close, green
+  room to go.
+- Tap the screen to hide the camera until the next time you reverse.
+- Bench test without a camera: press `c` in the serial monitor for a test picture.
+- The Wi-Fi details are in `include/link.h`, identical to the camera's copy.
+
+Settings moved to version 5 with this change, so the first start after updating resets them to
+the defaults.
+
 ## Power
 
 | State | Screen | ESP32 | Wakes when |

@@ -43,7 +43,7 @@ struct VehicleData {
 extern VehicleData car;
 
 struct Settings {
-  uint8_t  version  = 4;
+  uint8_t  version  = 5;
   uint8_t  speedU   = 0;    // 0 mph, 1 km/h
   uint8_t  tempU    = 0;    // 0 F, 1 C
   uint8_t  presU    = 0;    // 0 psi, 1 bar, 2 kPa
@@ -56,6 +56,8 @@ struct Settings {
   uint8_t  idleWhen = 0;    // 0 stopped or engine off, 1 engine off only
   uint8_t  night    = 0;    // 1 = night mode (dim screen)
   uint8_t  nightBr  = 20;   // night brightness, 5..50 %
+  uint8_t  cam      = 0;    // 1 = rear camera fitted: watch for it over Wi-Fi
+  uint8_t  guides   = 1;    // 1 = parking guide lines on the camera view
   bool     gauges[G_COUNT];
 };
 extern Settings set;

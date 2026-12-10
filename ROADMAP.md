@@ -27,6 +27,14 @@ Ideas for after the prototype works in the car.
   Settings > Record tool logs a scan tool's Mercedes requests for (b).
 - Units: MPG with mph; metric unit to confirm with the owner (km per US gallon, L/100 km or km/L).
 
+## Rear camera (software written, waiting for the board)
+
+- Separate ESP32-S3 camera board (NULLLAB ESP32-S3 CAM, OV3660) on the reverse lights, Wi-Fi to
+  the dash, automatic switch to the camera view. Firmware in `rearcam-firmware/`; dash side in
+  `src/cam.cpp`. To do: confirm the camera pin map, bench test, housing, fit in the car.
+- Later: a wider 160 degree lens if the stock view is too narrow; reverse from CAN (if the car
+  scan finds the gear) so the dash can show "Camera starting" the moment you select reverse.
+
 ## Android companion app (Bluetooth)
 
 - The dash sends its trouble codes over Bluetooth LE (the ESP32-S3 has it built in): each code,
