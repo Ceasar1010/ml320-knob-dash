@@ -145,7 +145,9 @@ to the gauges when it stops.
   room to go.
 - Tap the screen to hide the camera until the next time you reverse.
 - Bench test without a camera: press `c` in the serial monitor for a test picture.
-- The Wi-Fi details are in `include/link.h`, identical to the camera's copy.
+- The Wi-Fi details are in `include/link.h`, identical to the camera's copy. The password is in
+  `cam_secrets.h` at the top of the repository, which Git ignores: copy `cam_secrets.example.h`
+  to make it. Without it the dash builds fine and the rear camera stays off.
 
 Settings moved to version 5 with this change, so the first start after updating resets them to
 the defaults.

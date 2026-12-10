@@ -63,13 +63,14 @@ static void task(void*) {
 }
 
 void camBegin() {
+  if (sizeof(CAM_PASS) <= 8) { Serial.println("[cam] no cam_secrets.h with a password: rear camera disabled"); return; }
   lock = xSemaphoreCreateMutex();
   for (auto& b : buf) { b = (uint8_t*)ps_malloc(CAM_MAX_JPEG); if (!b) b = (uint8_t*)malloc(CAM_MAX_JPEG); }
   if (!buf[0] || !buf[1]) { Serial.println("[cam] out of memory, rear camera off"); return; }
   xTaskCreatePinnedToCore(task, "cam", 6144, nullptr, 1, nullptr, 0);
 }
 
-void camSetEnabled(bool on) { enabled = on; }
+void camSetEnabled(bool on) { enabled = on && sizeof(CAM_PASS) > 8; }
 bool camLive() { return demo || (enabled && lastFrameAt && millis() - lastFrameAt < LIVE_MS); }
 void camDemoToggle() { demo = !demo; Serial.printf("[cam] test picture %s\n", demo ? "on" : "off"); }
 

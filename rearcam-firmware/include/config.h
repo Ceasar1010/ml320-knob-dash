@@ -40,3 +40,8 @@
 #if !PINS_CONFIRMED && !defined(COMPILE_CHECK)
 #error "Check the camera pins in include/config.h against your board, then set PINS_CONFIRMED to 1."
 #endif
+
+#include "link.h"
+#if !defined(COMPILE_CHECK)
+static_assert(sizeof(CAM_PASS) > 8, "No camera Wi-Fi password: copy cam_secrets.example.h to cam_secrets.h at the top of the repository and set CAM_PASS (8+ characters).");
+#endif
