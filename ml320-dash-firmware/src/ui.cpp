@@ -285,22 +285,71 @@ static void drawArcGauge(GaugeId g) {
   if (l3[0]) text(l3, 120, 180, F_S, col, textdatum_t::middle_center, 0.85f);
 }
 
+// Overview, laid out like a cluster: tach sweep round the edge, speed big in the middle,
+// RPM read-out under it, boost and coolant as small bar gauges along the bottom.
+// Same layout as drawQuad() in the simulator.
 static void drawQuad() {
   bool can = canActive();
-  S->drawFastVLine(120, 40, 164, c565(0x232b34));
-  S->drawFastHLine(26, 123, 188, c565(0x232b34));
-  struct Cell { GaugeId g; int x, y; } cells[] = {{G_SPD, 78, 86}, {G_RPM, 162, 86}, {G_BST, 78, 160}, {G_CLT, 162, 160}};
+  constexpr int R = 104;
+  constexpr float RMAX = 5000, RED = 4200;
+  auto ang = [](float r) { return ARC0 + SW * constrain(r / RMAX, 0.0f, 1.0f); };
+
+  // Tach: track, red zone, ticks with 1-4 (x1000), then the sweep.
+  arcSeg(R, 8, ARC0, ARC0 + SW, TRACK);
+  arcSeg(R, 8, ang(RED), ARC0 + SW, WARNZONE);
+  for (int k = 0; k <= RMAX; k += 500) {
+    float a = ang(k) * DEG_TO_RAD, cs = cosf(a), sn = sinf(a);
+    bool big = k % 1000 == 0;
+    int r0 = big ? 91 : 94;
+    uint16_t col = c565(k >= RED ? 0x8a3a35 : TICK);
+    if (big) S->drawWideLine(120 + cs * r0, 120 + sn * r0, 120 + cs * 97, 120 + sn * 97, 1.0f, col);
+    else S->drawLine(120 + cs * r0, 120 + sn * r0, 120 + cs * 97, 120 + sn * 97, col);
+    if (big && k && k < RMAX) {
+      char n[2] = {(char)('0' + k / 1000), 0};
+      text(n, 120 + cs * 82, 120 + sn * 82, F_S, FAINT, textdatum_t::middle_center, 0.7f);
+    }
+  }
+  float rpm = valOk(G_RPM) ? car.v[G_RPM] : 0;
+  bool shift = set.shift && rpm >= set.shift;
+  if (rpm > 20) arcSeg(R, 8, ARC0, ang(rpm), shift || rpm >= RED ? WARN : accent());
+
+  // Speed: the biggest number on the screen.
+  char num[16], unit[12];
+  snprintf(unit, sizeof unit, "%s", formatValue(K_SPEED, car.v[G_SPD], num, sizeof num));
+  if (!valOk(G_SPD)) snprintf(num, sizeof num, "--");
+  text(num, 120, 90, F_XL, INK, textdatum_t::middle_center, strlen(num) > 3 ? 1.15f : 1.45f);
+  text(unit, 120, 126, F_S, UNIT, textdatum_t::middle_center, 0.85f);
+
+  // RPM read-out, second size.
+  if (valOk(G_RPM)) snprintf(num, sizeof num, "%d", (int)(rpm / 10 + 0.5f) * 10); else snprintf(num, sizeof num, "--");
+  int rw = textW(num, F_L), uw = textW(" rpm", F_S, 0.85f), rx = 120 - (rw + uw) / 2;
+  text(num, rx, 151, F_L, shift ? WARN : INK, textdatum_t::middle_left);
+  text(" rpm", rx + rw, 155, F_S, UNIT, textdatum_t::middle_left, 0.85f);
+
+  // Boost and coolant: same size, small bar gauges.
+  struct Cell { GaugeId g; const char* lab; int x; } cells[] = {{G_BST, "BOOST", 84}, {G_CLT, "COOLANT", 156}};
   for (auto& c : cells) {
     const GaugeDef& d = GAUGES[c.g];
     bool have = valOk(c.g);
-    float w = warnLevel(c.g);
-    bool hot = have && !isnan(w) && car.v[c.g] >= w;
-    char num[16];
-    const char* unit = formatValue(d.kind, car.v[c.g], num, sizeof num);
+    float v = car.v[c.g], w = warnLevel(c.g);
+    bool hot = have && !isnan(w) && v >= w;
+    bool coldC = have && c.g == G_CLT && v < WARM_C;
+    uint32_t col = hot ? WARN : coldC ? COLD : accent();
+    // Temperatures get a drawn degree ring in front of the unit (the fonts have no degree sign).
+    bool temp = d.kind == K_TEMP;
+    snprintf(unit, sizeof unit, "%s", formatValue(d.kind, v, num, sizeof num));
     if (!have) snprintf(num, sizeof num, "--");
-    text(d.shortLabel, c.x, c.y - 27, F_S, LABEL, textdatum_t::middle_center, 0.85f);
-    text(num, c.x, c.y, F_L, hot ? WARN : INK, textdatum_t::middle_center, strlen(num) > 4 ? 0.8f : 1.0f);
-    unitText(unit, d.kind, c.x, c.y + 23, F_S, UNIT);
+    text(c.lab, c.x, 172, F_SB, LABEL, textdatum_t::middle_center, 0.6f);
+    int gap = temp ? 10 : 4;
+    int vw = textW(num, F_M), w2 = gap + textW(unit, F_S, 0.8f), vx = c.x - (vw + w2) / 2;
+    text(num, vx, 189, F_M, hot ? WARN : INK, textdatum_t::middle_left);
+    if (temp) S->drawCircle(vx + vw + 5, 185, 2, c565(UNIT));
+    text(unit, vx + vw + gap, 191, F_S, UNIT, textdatum_t::middle_left, 0.8f);
+    S->fillRoundRect(c.x - 24, 198, 48, 4, 2, c565(TRACK));
+    if (have) {
+      float f = constrain((v - d.min) / (d.max - d.min), 0.0f, 1.0f);
+      if (f > 0.02f) S->fillRoundRect(c.x - 24, 198, max(4, (int)(48 * f)), 4, 2, c565(col));
+    }
   }
   if (!can) { char t[32]; snprintf(t, sizeof t, "No CAN - sleep %d s", sleepLeftS); text(t, 120, 214, F_S, FAINT, textdatum_t::middle_center, 0.85f); }
 }

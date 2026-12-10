@@ -534,11 +534,37 @@ function drawArcGauge(g,now){
  else if(pk!=null)l3='Peak '+fmt(g.kind,pk).join(' ');
  if(l3)txt(l3,120,182,F(500,11),col);
 }
+// Overview, laid out like a cluster: tach sweep round the edge, speed big in the middle,
+// RPM read-out under it, boost and coolant as small bar gauges along the bottom.
 function drawQuad(){
- const ok=can(),cells=[['spd',78,86],['rpm',162,86],['bst',78,160],['clt',162,160]];
- c.strokeStyle='#232b34';c.lineWidth=1;c.beginPath();c.moveTo(120,40);c.lineTo(120,204);c.moveTo(26,123);c.lineTo(214,123);c.stroke();
- cells.forEach(([id,x,y])=>{const g=GI[id],v=g.get(sim),w=warnAt(g),hot=ok&&w!=null&&v>=w;const[s,u]=ok?fmt(g.kind,v):['--',conv(g.kind,0)[1]];
-  txt(g.label==='Engine speed'?'RPM':g.label,x,y-26,F(600,11),'#8b98a7');txt(s,x,y,F(700,s.length>4?22:28),hot?WARN:'#f4f6f8');txt(u,x,y+21,F(500,11),'#9aa6b2')});
+ const ok=can(),ac=ACC[set.accent],R=104,RMAX=5000,RED=4200;
+ const ang=r=>A0+SW*clamp(r/RMAX);
+ // Tach: track, red zone, ticks with 1-5 (x1000), then the needle sweep.
+ arc(R,A0,A0+SW,8,'#1b222a');arc(R,ang(RED),A0+SW,8,'#4a1f1d');
+ for(let k=0;k<=RMAX;k+=500){const a=ang(k),big=k%1000===0,r0=big?91:94;
+  c.beginPath();c.moveTo(120+Math.cos(a)*r0,120+Math.sin(a)*r0);c.lineTo(120+Math.cos(a)*97,120+Math.sin(a)*97);
+  c.lineWidth=big?2:1;c.strokeStyle=k>=RED?'#8a3a35':'#3a4652';c.stroke();
+  if(big&&k&&k<RMAX)txt(String(k/1000),120+Math.cos(a)*82,120+Math.sin(a)*82,F(600,9),k>=RED?'#b0524b':'#6f7c89')}
+ const rpm=ok?sim.rpm:0,shift=set.shift&&rpm>=set.shift;
+ if(ok&&rpm>20)arc(R,A0,ang(rpm),8,shift||rpm>=RED?WARN:ac);
+ // Speed: the biggest number on the screen.
+ const sp=GI.spd,[ss,su]=ok?fmt(sp.kind,sp.get(sim)):['--',conv(sp.kind,0)[1]];
+ txt(ss,120,92,F(700,ss.length>3?50:62),'#f4f6f8');
+ txt(su,120,126,F(500,12),'#9aa6b2');
+ // RPM read-out, second size.
+ const rs=ok?String(Math.round(sim.rpm/10)*10):'--';
+ c.font=F(700,22);const rw=c.measureText(rs).width;c.font=F(500,11);const uw=c.measureText(' rpm').width;
+ const rx=120-(rw+uw)/2;txt(rs,rx,150,F(700,22),shift?WARN:'#e9edf1','left');txt(' rpm',rx+rw,153,F(500,11),'#9aa6b2','left');
+ // Boost and coolant: same size, small bar gauges.
+ [['bst','Boost',84],['clt','Coolant',156]].forEach(([id,lab,x])=>{
+  const g=GI[id],v=g.get(sim),w=warnAt(g),hot=ok&&w!=null&&v>=w,coldC=ok&&id==='clt'&&v<WARM_C;
+  const[s,u]=ok?fmt(g.kind,v):['--',conv(g.kind,0)[1]],col=hot?WARN:coldC?COLD:ac;
+  txt(lab.toUpperCase(),x,172,F(600,9),'#8b98a7');
+  c.font=F(700,16);const vw=c.measureText(s).width;c.font=F(500,10);const w2=c.measureText(' '+u).width;
+  const vx=x-(vw+w2)/2;txt(s,vx,188,F(700,16),hot?WARN:'#f4f6f8','left');txt(' '+u,vx+vw,190,F(500,10),'#9aa6b2','left');
+  pill(x-24,198,48,4,'#1b222a');
+  if(ok){const f=clamp((v-g.min)/(g.max-g.min));if(f>.02)pill(x-24,198,48*f,4,col)}
+ });
  if(!ok)txt('No CAN · sleep '+ui.sleepLeft+' s',120,214,F(500,11),'#6f7c89');
 }
 const AMB='#ffb11f',OKG='#5be38a';
