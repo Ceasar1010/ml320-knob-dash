@@ -97,6 +97,7 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <button id="bL" aria-label="Turn knob left">&#8630; Turn left</button>
       <button id="bT">Tap</button>
       <button id="bH">Hold</button>
+      <button id="bRb" title="Power the dash off and on again">Reboot</button>
       <button id="bR" aria-label="Turn knob right">Turn right &#8631;</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
@@ -390,7 +391,11 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.
 cv.addEventListener('pointerup',()=>pressEnd(false));
 cv.addEventListener('pointercancel',()=>pressEnd(true));
 $('bL').onclick=()=>rot(-1);$('bR').onclick=()=>rot(1);
-$('bT').onclick=()=>input('tap',0,'Tap');$('bH').onclick=()=>input('hold',0,'Hold');
+$('bT').onclick=()=>input('tap',0,'Tap');
+// Reboot: like pulling power. Settings stay (they live in flash); peaks, codes read and screens reset.
+$('bRb').onclick=()=>{const now=performance.now();
+ Object.assign(ui,{menu:'main',sel:0,sy:0,edit:false,toast:null,lastIn:now,noCanT:null,peaks:{},dtcIdx:-1,cSel:0,taps:[],manualOff:false,armed:false,quietT:null,idleS:0,scan:null});
+ ui.dtc={list:[],t:0};boot(now);logLine('Rebooted: start-up screen')};$('bH').onclick=()=>input('hold',0,'Hold');
 let keyHeld=false;
 document.addEventListener('keydown',e=>{
  if(e.target.closest('input,select,textarea'))return;
