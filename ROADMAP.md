@@ -2,6 +2,9 @@
 
 Ideas for after the prototype works in the car.
 
+**Design rule:** the dash stays read-only on the car. It reads data and may clear trouble codes
+(after the on-screen confirm), but never writes coding or settings to any module.
+
 ## Trip meter (next firmware step)
 
 - Distance from road speed (OBD PID 0x0D) added up over time; miles or km following the speed
