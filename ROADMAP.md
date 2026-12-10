@@ -5,7 +5,7 @@ Ideas for after the prototype works in the car.
 ## Trip meter (next firmware step)
 
 - Distance from road speed (OBD PID 0x0D) added up over time; miles or km following the speed
-  setting. Hold to reset. Saved through power-off. Possibly Trip A / Trip B.
+  setting. Hold to reset. Saved through power-off. Trip A and Trip B (confirmed by owner).
 
 ## Fuel economy (next firmware step, resets with the trip)
 
@@ -14,7 +14,12 @@ Ideas for after the prototype works in the car.
   trip average.
 - Layer 2: fill-up entry with the knob (gallons or litres added) -> true per-tank economy from
   trip distance. Works on any car.
-- Layer 3: Mercedes-specific injection quantity request (unknown yet, like EGT/DPF).
+- Layer 3: the factory cluster already shows MPG and trip miles, so the engine computer sends
+  exact fuel use to the cluster. Try, in order: (a) see if that traffic is visible on OBD pins
+  6/14 (the W164 port is probably behind the gateway, so maybe not); (b) Mercedes-specific
+  requests to the cluster (KOMBI) or engine computer (CDI) for trip/injection data.
+- Firmware "listen" mode for the first car test: log every CAN frame seen for a minute, send
+  nothing. Answers (a) and helps find EGT/DPF data.
 - Units: MPG with mph; metric unit to confirm with the owner (km per US gallon, L/100 km or km/L).
 
 ## Android companion app (Bluetooth)
