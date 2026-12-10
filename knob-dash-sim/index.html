@@ -281,7 +281,7 @@ const gaugeItems=()=>[...G.map(g=>({l:g.label,g:g.id})),{l:'Back',act:'back'}];
 const ui={mode:'gauge',page:0,menu:'main',sel:0,sy:0,edit:false,anim:{t0:0,dir:1},holdT:null,held:false,toast:null,bootT:0,lastIn:0,noCanT:null,sleepLeft:0,peaks:{},dtcIdx:-1,cSel:0,dtc:{list:[],t:0},taps:[],poT:0,poWhy:'manual',manualOff:false,armed:false,quietT:null,idleS:0};
 const idleCond=()=>can()&&sim.crankT<=0&&(sim.rpm<50||(set.idleWhen==='either'&&sim.v<1));
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-const QUIET_MS=8000;
+const QUIET_MS=8000,BOOT_MS=5000,BOOT_SWEEP=4200;   // start-up screen time, ring sweep time
 function logLine(t){const li=document.createElement('li');li.textContent=t;const log=$('log');log.prepend(li);while(log.children.length>8)log.lastChild.remove()}
 const stored=()=>ui.dtc.list.filter(d=>d.type==='stored'),pending=()=>ui.dtc.list.filter(d=>d.type==='pending');
 const pages=()=>G.filter(g=>set.gauges[g.id]);
@@ -688,7 +688,7 @@ function drawStar(cx,cy,R,a){
  c.restore();
 }
 function drawBoot(now){
- const t=now-ui.bootT,k=clamp(t/2000),e=1-(1-k)**3,fade=clamp(t/700);
+ const t=now-ui.bootT,k=clamp(t/BOOT_SWEEP),e=1-(1-k)**3,fade=clamp(t/1200);
  arc(98,A0,A0+SW,4,'#1b222a');arc(98,A0,A0+SW*e,4,ACC[set.accent],'round');
  drawStar(120,102,56,fade);
  c.save();c.globalAlpha=fade;txt('ML320 CDI',120,182,F(600,13),'#f4f6f8');c.restore();
@@ -714,7 +714,7 @@ function power(now){
    else{if(ui.quietT==null)ui.quietT=now;if(!ui.armed&&now-ui.quietT>QUIET_MS){ui.armed=true;logLine('CAN quiet → wake armed for next drive')}}
    return}
   if(can()){boot(now);ui.noCanT=null}return}
- if(ui.mode==='boot'){if(now-ui.bootT>2400)ui.mode='gauge';return}
+ if(ui.mode==='boot'){if(now-ui.bootT>BOOT_MS)ui.mode='gauge';return}
  if(ui.mode==='scan'){scanStep(now);return}
  if(!can()){if(ui.noCanT==null)ui.noCanT=now;const since=Math.max(ui.noCanT,ui.lastIn),left=set.sleep*1000-(now-since);ui.sleepLeft=Math.max(0,Math.ceil(left/1000));
   if(left<=0){ui.mode='off';ui.edit=false;ui.manualOff=false;logLine('No CAN traffic → display went to sleep')}}

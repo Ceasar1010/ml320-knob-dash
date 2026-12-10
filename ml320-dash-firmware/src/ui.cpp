@@ -44,7 +44,8 @@ static void toast(const char* m) { snprintf(toastMsg, sizeof toastMsg, "%s", m);
 static constexpr uint32_t TRACK = 0x1b222a, TICK = 0x3a4652, LABEL = 0x8b98a7, UNIT = 0x9aa6b2,
                           FAINT = 0x6f7c89, INK = 0xf4f6f8, WARN = 0xff4d42, AMB = 0xffb11f,
                           OKG = 0x5be38a, PILL = 0x1a2129, PILLB = 0x2e3843, WARNZONE = 0x4a1f1d;
-static constexpr float ARC0 = 135, SW = 270;   // gauge arc: 7:30 round to 4:30, clockwise
+static constexpr float ARC0 = 135, SW = 270;
+static constexpr uint32_t BOOT_MS = 5000, BOOT_SWEEP_MS = 4200;   // start-up screen time, ring sweep time   // gauge arc: 7:30 round to 4:30, clockwise
 
 static uint16_t c565(uint32_t h) { return ((h >> 8) & 0xF800) | ((h >> 5) & 0x07E0) | ((h >> 3) & 0x001F); }
 static uint32_t dim(uint32_t h, float a) {
@@ -578,8 +579,8 @@ static void drawStar(int cx, int cy, int R, float a) {
 
 static void drawBoot() {
   uint32_t t = millis() - modeAt;
-  float k = constrain(t / 2000.0f, 0.0f, 1.0f), e = 1 - powf(1 - k, 3);
-  float fade = constrain(t / 700.0f, 0.0f, 1.0f);
+  float k = constrain(t / (float)BOOT_SWEEP_MS, 0.0f, 1.0f), e = 1 - powf(1 - k, 3);
+  float fade = constrain(t / 1200.0f, 0.0f, 1.0f);
   arcSeg(98, 4, ARC0, ARC0 + SW, TRACK);
   if (e > 0.01f) arcRound(98, 4, ARC0, ARC0 + SW * e, accent());
   drawStar(120, 102, 56, fade);
@@ -772,7 +773,7 @@ bool uiUpdate() {
       if (GAUGES[g].kind != K_NONE && car.have[g] && (!hasPeak[g] || car.v[g] > peak[g])) { peak[g] = car.v[g]; hasPeak[g] = true; }
 
   switch (mode) {
-    case M_BOOT:     if (now - modeAt > 2400) setMode(M_GAUGE); break;
+    case M_BOOT:     if (now - modeAt > BOOT_MS) setMode(M_GAUGE); break;
     case M_SCAN:     if (!scanBusy() && scanStatus().doneAt && now - scanStatus().doneAt > 60000) scanExit(); break;
     case M_POWEROFF:
       if (now - modeAt > 3000) {
