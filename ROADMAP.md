@@ -2,6 +2,21 @@
 
 Ideas for after the prototype works in the car.
 
+## Trip meter (next firmware step)
+
+- Distance from road speed (OBD PID 0x0D) added up over time; miles or km following the speed
+  setting. Hold to reset. Saved through power-off. Possibly Trip A / Trip B.
+
+## Fuel economy (next firmware step, resets with the trip)
+
+- Diesel: the usual airflow (MAF) estimate is wrong on a diesel, so don't use it.
+- Layer 1: engine fuel rate (PID 0x5E) if the ECU supports it (checked at connect) -> live and
+  trip average.
+- Layer 2: fill-up entry with the knob (gallons or litres added) -> true per-tank economy from
+  trip distance. Works on any car.
+- Layer 3: Mercedes-specific injection quantity request (unknown yet, like EGT/DPF).
+- Units: MPG with mph; metric unit to confirm with the owner (km per US gallon, L/100 km or km/L).
+
 ## Android companion app (Bluetooth)
 
 - The dash sends its trouble codes over Bluetooth LE (the ESP32-S3 has it built in): each code,
