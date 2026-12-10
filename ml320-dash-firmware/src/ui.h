@@ -10,3 +10,4 @@ void uiEvent(const Event& e);
 bool uiUpdate();
 void uiDraw();
 void uiDemoSleep();   // demo mode stands in for deep sleep with a dark screen
+void uiStartScan(bool tool);   // car scan (false) or scan-tool recording (true)

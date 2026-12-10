@@ -9,6 +9,7 @@
 #include "input.h"
 #include "ui.h"
 #include "power.h"
+#include "scan.h"
 #if DEMO_MODE
 #include "demo.h"
 #endif
@@ -53,7 +54,7 @@ void setup() {
   }
   inputBegin(&lcd);
   uiBegin(&lcd, &spr);
-  Serial.println("Knob dash ready. Serial keys: a/d turn, t tap, h hold.");
+  Serial.println("Knob dash ready. Serial keys: a/d turn, t tap, h hold; S scan, R record tool, X stop, L list, F dump files.");
 }
 
 void loop() {
@@ -64,6 +65,12 @@ void loop() {
       case 'd': inputInject(EV_ROT, 1); break;
       case 't': inputInject(EV_TAP); break;
       case 'h': inputInject(EV_HOLD); break;
+      // Car scan (see scan.h). Upper case so they never clash with demo keys.
+      case 'S': uiStartScan(false); break;   // listen 60 s, then ask the standard questions
+      case 'R': uiStartScan(true); break;    // record a scan tool, until X
+      case 'X': scanStop(); break;
+      case 'L': scanListFiles(); break;
+      case 'F': scanDumpSerial(); break;     // print the saved files
       default:
 #if DEMO_MODE
         demoKey(c);

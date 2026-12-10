@@ -76,6 +76,35 @@ The demo starts with a cold engine, so "Warming up" shows for the first half min
    (30 by default) and the ESP32 goes into deep sleep.
 5. Measure the sleep current on the +12V wire.
 
+## Step 3: car scan (first hookup)
+
+A read-only survey of what your car says, so new gauges can be added from real data. It never
+changes anything in the car.
+
+1. Ignition on (engine running is better, so more values move). Open Settings and choose
+   **Car scan**. Or press `S` in the serial monitor.
+2. It **listens for 60 s** and sends nothing at all (the CAN controller is in listen-only mode).
+   This shows whether the car's own module traffic reaches the OBD pins.
+3. It then **asks the standard OBD-II questions**: which computers answer, every supported
+   mode 01 PID and its value, mode 09 vehicle info (VIN, calibration IDs) and stored/pending
+   codes from every computer. Read requests only.
+4. It saves `/scan.txt` (summary) and `/scan_frames.csv` (frames) to flash. Tap to stop early;
+   what was seen so far is still saved.
+
+**Record tool**: with a scan tool on the same port (Y-splitter), Settings > **Record tool** (or
+`R`) listens only, up to 10 minutes, and saves `/tool.txt` and `/tool_frames.csv`. Use the scan
+tool's live data pages while it records. Tap or `X` to stop.
+
+**Getting the files off**: connect USB, open the serial monitor, and press `F` to print every
+saved file (`L` lists them with sizes). Save the monitor output to a file and send it over.
+
+```powershell
+py -m platformio device monitor -b 115200 | Tee-Object -FilePath scan-dump.txt
+```
+
+The scan replaces normal polling while it runs; the gauges come back when you tap to exit (or a
+minute after it finishes).
+
 ## How it talks to the car
 
 - Standard OBD-II mode 01 requests to `0x7DF`, replies on `0x7E8`-`0x7EF`, 500 kbit/s, 11-bit IDs.

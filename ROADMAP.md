@@ -21,8 +21,10 @@ Ideas for after the prototype works in the car.
   exact fuel use to the cluster. Try, in order: (a) see if that traffic is visible on OBD pins
   6/14 (the W164 port is probably behind the gateway, so maybe not); (b) Mercedes-specific
   requests to the cluster (KOMBI) or engine computer (CDI) for trip/injection data.
-- Firmware "listen" mode for the first car test: log every CAN frame seen for a minute, send
-  nothing. Answers (a) and helps find EGT/DPF data.
+- Car scan (built): Settings > Car scan listens for a minute sending nothing, then asks the
+  standard OBD-II questions and saves the results to flash. Answers (a) and shows which PIDs
+  (fuel rate 5E, oil temp 5C, EGT 78, DPF 7A/7B, gear A4, odometer A6) the car supports.
+  Settings > Record tool logs a scan tool's Mercedes requests for (b).
 - Units: MPG with mph; metric unit to confirm with the owner (km per US gallon, L/100 km or km/L).
 
 ## Android companion app (Bluetooth)

@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "data.h"
 #include "obd.h"
+#include "scan.h"
 #include "config.h"
 #include <math.h>
 #if DEMO_MODE
@@ -13,7 +14,7 @@
 static LGFX* L = nullptr;
 static LGFX_Sprite* S = nullptr;
 
-enum Mode : uint8_t { M_BOOT, M_GAUGE, M_SETTINGS, M_CONFIRM, M_POWEROFF, M_IDLEOFF, M_MANUALOFF, M_DEMOSLEEP };
+enum Mode : uint8_t { M_BOOT, M_GAUGE, M_SETTINGS, M_CONFIRM, M_POWEROFF, M_IDLEOFF, M_MANUALOFF, M_DEMOSLEEP, M_SCAN };
 static Mode mode = M_BOOT;
 static uint32_t modeAt = 0;
 
@@ -241,8 +242,8 @@ static void fieldText(Field f, int v, char* o, size_t n) {
   }
 }
 // Main menu = the fields, then three actions.
-static constexpr uint8_t MAIN_N = SF_N + 3;
-static const char* const ACTIONS[3] = {"Gauges", "Reset peaks", "Save and exit"};
+static constexpr uint8_t MAIN_N = SF_N + 5;
+static const char* const ACTIONS[5] = {"Gauges", "Reset peaks", "Car scan", "Record tool", "Save and exit"};
 
 // ---------------------------------------------------------------------
 //  Screens
@@ -537,6 +538,71 @@ static void drawBoot() {
   text(canActive() ? "Connecting to CAN..." : "Waiting for CAN...", 120, 204, F_S, FAINT, textdatum_t::middle_center, 0.8f);
 }
 
+// Car scan screen. Text stays inside the ring (y 46..192), as on the codes page.
+static void drawScan() {
+  const ScanStatus& s = scanStatus();
+  uint32_t now = millis(), el = now - s.phaseStart;
+  float p = 0;
+  uint32_t col = accent();
+  char l1[32] = "", l2[32] = "", l3[32] = "";
+  switch (s.phase) {
+    case SC_LISTEN:
+      p = constrain(el / (float)max<uint32_t>(s.listenMs, 1), 0.0f, 1.0f);
+      snprintf(l1, sizeof l1, s.tool ? "Recording" : "Listening");
+      if (s.tool) snprintf(l2, sizeof l2, "%lu:%02lu", (unsigned long)(el / 60000), (unsigned long)(el / 1000 % 60));
+      else snprintf(l2, sizeof l2, "%lu s", (unsigned long)((s.listenMs - min(el, s.listenMs)) / 1000));
+      snprintf(l3, sizeof l3, "%lu frames - %u IDs", (unsigned long)s.frames, s.ids);
+      break;
+    case SC_DISCOVER:
+      p = s.pidsTotal ? s.pidsDone / (float)s.pidsTotal : 0;
+      snprintf(l1, sizeof l1, "Asking the car");
+      snprintf(l2, sizeof l2, "%u / %u", s.pidsDone, s.pidsTotal);
+      snprintf(l3, sizeof l3, "%u computer%s answered", s.ecus, s.ecus == 1 ? "" : "s");
+      break;
+    case SC_SAVING:
+      p = s.saveTotal ? s.saveDone / (float)s.saveTotal : 0;
+      snprintf(l1, sizeof l1, "Saving");
+      snprintf(l2, sizeof l2, "%d%%", (int)(p * 100));
+      snprintf(l3, sizeof l3, "Keep the power on");
+      break;
+    case SC_DONE:
+      p = 1; col = OKG;
+      snprintf(l1, sizeof l1, "Saved");
+      snprintf(l2, sizeof l2, "%u IDs", s.ids);
+      if (s.tool) snprintf(l3, sizeof l3, "%lu frames", (unsigned long)s.frames);
+      else snprintf(l3, sizeof l3, "%u computer%s - %u PIDs", s.ecus, s.ecus == 1 ? "" : "s", s.pidsTotal);
+      break;
+    default:
+      p = 1; col = WARN;
+      snprintf(l1, sizeof l1, "Scan failed");
+      snprintf(l3, sizeof l3, "%s", s.msg);
+      break;
+  }
+  arcSeg(106, 4, 0, 360, TRACK);
+  if (p > 0.005f) arcSeg(106, 4, 270, 270 + 360 * p, col);
+  text(s.tool ? "Record tool" : "Car scan", 120, 58, F_SB, LABEL);
+  text(l1, 120, 88, F_M, INK);
+  if (l2[0]) text(l2, 120, 122, F_L, col == WARN ? WARN : INK);
+  text(l3, 120, 154, F_S, UNIT, textdatum_t::middle_center, 0.85f);
+  bool busy = scanBusy();
+  text(busy ? (s.phase == SC_SAVING ? "Please wait" : "Tap to stop") : "Tap to exit",
+       120, 180, F_S, FAINT, textdatum_t::middle_center, 0.8f);
+}
+
+void uiStartScan(bool tool) {
+  editing = false; gaugeMenu = false;
+  setMode(M_SCAN);
+  scanStart(tool);
+}
+
+static void scanExit() {
+  setMode(M_GAUGE);
+  noCanSince = 0; lastInput = millis();   // give the car time to answer again
+#if !DEMO_MODE
+  obdBegin();                     // back to normal polling
+#endif
+}
+
 // ---------------------------------------------------------------------
 //  Input handling
 // ---------------------------------------------------------------------
@@ -600,7 +666,9 @@ static void settingsEvent(const Event& e) {
   switch (sel - SF_N) {
     case 0: gaugeMenu = true; sel = 0; sy = 0; break;
     case 1: for (bool& b : hasPeak) b = false; toast("Peaks cleared"); break;
-    case 2: settingsSave(); toast("Saved"); setMode(M_GAUGE); break;
+    case 2: settingsSave(); uiStartScan(false); break;
+    case 3: settingsSave(); uiStartScan(true); break;
+    case 4: settingsSave(); toast("Saved"); setMode(M_GAUGE); break;
   }
 }
 
@@ -620,6 +688,12 @@ void uiEvent(const Event& e) {
       return;
     case M_GAUGE:     gaugeEvent(e); return;
     case M_SETTINGS:  settingsEvent(e); return;
+    case M_SCAN:
+      if (e.type == EV_ROT) return;
+      if (scanStatus().phase == SC_SAVING) return;
+      if (scanBusy()) { scanStop(); toast("Stopping"); }
+      else scanExit();
+      return;
   }
 }
 
@@ -650,6 +724,7 @@ bool uiUpdate() {
 
   switch (mode) {
     case M_BOOT:     if (now - modeAt > 2400) setMode(M_GAUGE); break;
+    case M_SCAN:     if (!scanBusy() && scanStatus().doneAt && now - scanStatus().doneAt > 60000) scanExit(); break;
     case M_POWEROFF:
       if (now - modeAt > 3000) {
         if (poIdle) { setMode(M_IDLEOFF); Serial.println("[ui] idle: screen off, still watching CAN"); }
@@ -671,7 +746,7 @@ bool uiUpdate() {
     default: break;
   }
 
-  if (mode != M_BOOT && mode != M_POWEROFF) {
+  if (mode != M_BOOT && mode != M_POWEROFF && mode != M_SCAN) {
     if (!can) {
       if (!noCanSince) noCanSince = now;
       uint32_t since = max(noCanSince, lastInput);
@@ -701,6 +776,7 @@ void uiDraw() {
     case M_SETTINGS: drawSettings(); break;
     case M_CONFIRM:  drawConfirm(); break;
     case M_POWEROFF: drawPowerOff(); break;
+    case M_SCAN:     drawScan(); break;
     default: break;
   }
   uint32_t since;
