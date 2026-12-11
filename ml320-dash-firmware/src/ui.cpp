@@ -4,6 +4,7 @@
 #include "scan.h"
 #include "cam.h"
 #include "config.h"
+#include "fonts.h"
 #include <math.h>
 #if DEMO_MODE
 #include "demo.h"
@@ -72,16 +73,28 @@ static void arcRound(int r, int w, float ARC0, float a1, uint32_t col) {
   arcSeg(r, w, ARC0, a1, col); arcCap(r, w, ARC0, col); arcCap(r, w, a1, col);
 }
 
+// Smooth (anti-aliased) Montserrat, the simulator's font, made by tools/make-fonts.mjs.
+// Each font has a base size in pixels; text(..., size) picks the generated size nearest
+// base x size, so text is never scaled (scaling a bitmap font is what made it look rough).
 enum Font : uint8_t { F_S, F_SB, F_M, F_L, F_XL };
+static const float FONT_PX[] = {14, 13, 16, 22, 43};   // F_S is regular, the rest bold
+static lgfx::PointerWrapper fontData[FONT_COUNT];
+static lgfx::VLWfont fontObj[FONT_COUNT];
+static bool fontReady[FONT_COUNT];
 static void useFont(Font f, float size = 1) {
-  switch (f) {
-    case F_S:  S->setFont(&fonts::FreeSans9pt7b); break;
-    case F_SB: S->setFont(&fonts::FreeSansBold9pt7b); break;
-    case F_M:  S->setFont(&fonts::FreeSansBold12pt7b); break;
-    case F_L:  S->setFont(&fonts::FreeSansBold18pt7b); break;
-    default:   S->setFont(&fonts::FreeSansBold24pt7b); break;
+  int px = lroundf(FONT_PX[f] * size), best = 0, bestD = 1000;
+  uint8_t bold = f != F_S;
+  for (int i = 0; i < FONT_COUNT; i++) {
+    if (FONT_TABLE[i].bold != bold) continue;
+    int d = abs(FONT_TABLE[i].px - px);
+    if (d < bestD) { bestD = d; best = i; }     // ties go to the smaller size (table is ascending)
   }
-  S->setTextSize(size);
+  if (!fontReady[best]) {
+    fontData[best].set(FONT_TABLE[best].data);
+    fontReady[best] = fontObj[best].loadFont(&fontData[best]);
+  }
+  S->setFont(&fontObj[best]);
+  S->setTextSize(1);
 }
 static void text(const char* s, int x, int y, Font f, uint32_t col,
                  textdatum_t d = textdatum_t::middle_center, float size = 1) {

@@ -23,6 +23,10 @@ This project's own work (code, documentation, diagrams and enclosure files) is r
 [MIT License](LICENSE). The license does not grant any right to use the trademarks above; anyone
 using them is responsible for doing so lawfully.
 
+The dash's text uses the **Montserrat** font (Copyright 2011 The Montserrat Project Authors), drawn
+into `ml320-dash-firmware/src/fonts.h` by `tools/make-fonts.mjs`. Montserrat is under the
+[SIL Open Font License 1.1](https://openfontlicense.org), not the MIT License.
+
 ## No warranty
 
 This is a hobby project, shared as it is, **without any warranty**: it may not be fit for any
