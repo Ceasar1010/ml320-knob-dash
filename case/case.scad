@@ -24,10 +24,12 @@ $fn = 96;
 // ---------- display (Elecrow CrowPanel 1.28" rotary) ----------
 disp_d     = 48.0;   // body diameter (spec: 48 x 48 x 33)
 disp_h     = 33.0;   // body depth incl. knob
-// Back-plate screw positions. Estimated from photos: MEASURE before printing.
-// Angle is seen from the BACK of the display, 0 = right, 90 = up.
-screw_r    = 21.0;
-screw_a    = [72, 233];
+// Back-plate screw positions, measured on the acrylic plate: holes 37.93 mm apart
+// (centre to centre, on a line through the middle), 2.5 mm holes for M2.5 screws.
+// Angle is seen from the BACK of the display, 0 = right, 90 = up. The model's
+// +Z points toward the display, so the code mirrors it: model angle = 180 - a.
+screw_r    = 37.93 / 2;
+screw_a    = [45, 225];
 
 // ---------- pod ----------
 pod_d      = 48.0;   // outside diameter, flush with the display
@@ -38,7 +40,7 @@ pod_h      = back_t + inner_h;
 edge_ch    = 1.0;    // chamfer on the back edge
 
 // adapter ring
-plexi_t    = 2.0;    // thickness of the acrylic plate it replaces: MEASURE
+plexi_t    = 1.92;   // thickness of the acrylic plate it replaces (measured)
 head_cb    = 1.8;    // recess for the display's own M2.5 screw heads
 ring_t     = plexi_t + head_cb;
 ring_id    = 34;
@@ -115,7 +117,7 @@ module adapter() {   // modelled in place: ring on the pod rim, skirt hanging in
       translate([0, 0, pod_h - skirt_h]) difference() { cylinder(d = skirt_od, h = skirt_h + 0.01); translate([0, 0, -1]) cylinder(d = skirt_od - 2 * skirt_t, h = skirt_h + 2); }
       for (sx = [-1, 1]) translate([sx * 17.4 - 4, -4, pod_h - skirt_h]) cube([8, 8, skirt_h]);
     }
-    for (a = screw_a) at_angle(a, screw_r) {
+    for (a = screw_a) at_angle(180 - a, screw_r) {
       translate([0, 0, pod_h - skirt_h - 1]) cylinder(d = 6, h = skirt_h + 1);        // skirt gap for the screw head
       translate([0, 0, pod_h - 1]) cylinder(d = screw_hole, h = ring_t + 2);
       translate([0, 0, pod_h - 0.01]) cylinder(d = head_d, h = head_cb + 0.01);

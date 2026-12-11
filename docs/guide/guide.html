@@ -319,7 +319,7 @@ This proves the screen, knob and touch work before you go near the car.</p>
 <!-- ============================ 8 ============================ -->
 <h1>8. Printing the enclosure</h1>
 <div class="box warn"><b class="t">TENTATIVE: first version, not yet test-fitted</b>
-Some sizes were estimated from photos and must be measured on your own parts before printing (see 8.2). The design
+The screw positions and plate thickness are measured; the board sizes in 8.2 should still be checked against your own parts before printing. The design
 may change after the first test fit.</div>
 <h2>8.1 Parts to print</h2>
 <table>
@@ -334,8 +334,8 @@ supports only where your slicer says they're needed. Print the pod with its back
 <h2>8.2 Measure before printing</h2>
 <p>The design is in <code>case/case.scad</code> (OpenSCAD); every size is a named number at the top of the file. Check:</p>
 <ul>
-<li><code>screw_r</code>, <code>screw_a</code>: where the display's two back-plate screws are (estimated from photos).</li>
-<li><code>plexi_t</code>: thickness of the acrylic back plate the adapter replaces (2.0 mm assumed).</li>
+<li><code>screw_r</code>, <code>screw_a</code>: the display's two back-plate screws. <b>Measured</b> on the prototype: holes 37.93 mm apart on a line through the centre, at 45&deg; and 225&deg; seen from the back.</li>
+<li><code>plexi_t</code>: thickness of the acrylic back plate the adapter replaces. <b>Measured</b>: 1.92 mm.</li>
 <li><code>buck_size</code>: your buck converter's size, including its coil.</li>
 <li><code>can_size</code>, <code>reg_size</code>: your CAN module and regulator, so they fit inside the pod.</li>
 </ul>

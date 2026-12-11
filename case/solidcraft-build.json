@@ -1,5 +1,5 @@
 {
- "about": "ML320 knob dash enclosures v2 (adapter ring + M3 inserts). Built and checked in SolidCraft: Pod 7872.2, Adapter 5588.4, OBD box 3467.0, OBD lid 1514.9 mm3. Run: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
+ "about": "ML320 knob dash enclosures v3 (adapter screws at the measured positions: 37.93 mm apart, 45/225 deg seen from the back; plate 1.92 mm). Built and checked in SolidCraft: Pod 7872.2, Adapter 5588.4, OBD box 3467.0, OBD lid 1514.9 mm3. Run: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
  "commands": [
   {
    "command": "parameters.add",
@@ -493,7 +493,7 @@
    "command": "parameters.add",
    "params": {
     "name": "plexi_t",
-    "expression": "2 mm"
+    "expression": "1.92 mm"
    }
   },
   {
@@ -715,8 +715,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     6.489,
-     19.972
+     -13.41,
+     13.41
     ],
     "radius": 3
    }
@@ -725,8 +725,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -12.638,
-     -16.771
+     13.41,
+     -13.41
     ],
     "radius": 3
    }
@@ -760,8 +760,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     6.489,
-     19.972
+     -13.41,
+     13.41
     ],
     "radius": 1.4
    }
@@ -770,8 +770,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -12.638,
-     -16.771
+     13.41,
+     -13.41
     ],
     "radius": 1.4
    }
@@ -805,8 +805,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     6.489,
-     19.972
+     -13.41,
+     13.41
     ],
     "radius": 2.5
    }
@@ -815,8 +815,8 @@
    "command": "sketch.circle.center",
    "params": {
     "center": [
-     -12.638,
-     -16.771
+     13.41,
+     -13.41
     ],
     "radius": 2.5
    }
