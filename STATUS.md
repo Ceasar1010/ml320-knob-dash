@@ -49,7 +49,10 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
 
 ### 1.3 Enclosure 🔄
 - [x] Designed: display pod, adapter ring with M3 heat-set inserts, OBD box and lid (`case/`)
-- [ ] Print the parts
+- [x] Adapter screw positions and plate thickness measured on the real display
+- [x] Sleeve: the pod wall carries forward over the display body to just behind the knob (sized from
+      measurements; `use_sleeve = 0` gives the plain pod)
+- [ ] Print and test-fit the sleeved pod and adapter: knob turns freely, sleeve doesn't bind
 - [ ] Test-fit in the car, then adjust
 
 ### 1.4 Wiring 🔄

@@ -326,7 +326,7 @@ may change after the first test fit.</div>
 <table>
 <tr><th style="width:26%">File (<code>case/stl</code>)</th><th>What it is</th></tr>
 <tr><td><code>ml320-dash-adapter.stl</code></td><td>Ring that replaces the display's acrylic back plate. Held on by the display's own two M2.5 screws. Its skirt takes two M3 heat-set inserts facing sideways.</td></tr>
-<tr><td><code>ml320-dash-pod.stl</code></td><td>The rear cup (48 mm across, flush with the display). Slides over the adapter skirt and is held by two M3 &times; 8 side screws. Has a pocket for the 40 mm steel plate, a cable notch at the bottom and a zip-tie bar inside.</td></tr>
+<tr><td><code>ml320-dash-pod.stl</code></td><td>The rear cup, 50.1 mm across, with a <b>sleeve</b> that carries its wall forward over the display body to 0.8 mm short of the turning knob (see 8.3). Slides over the adapter skirt and is held by two M3 &times; 8 side screws. Has a pocket for the 40 mm steel plate, a cable notch at the bottom and a zip-tie bar inside.</td></tr>
 <tr><td><code>ml320-dash-obdbox.stl</code></td><td>Small box for the buck converter, diode and TVS, with a wire hole at each end and zip-tie ears.</td></tr>
 <tr><td><code>ml320-dash-obdlid.stl</code></td><td>Its friction-fit lid.</td></tr>
 </table>
@@ -339,6 +339,23 @@ supports only where your slicer says they're needed. Print the pod with its back
 <li><code>plexi_t</code>: thickness of the acrylic back plate the adapter replaces. <b>Measured</b>: 1.92 mm.</li>
 <li><code>buck_size</code>: your buck converter's size, including its coil.</li>
 <li><code>can_size</code>, <code>reg_size</code>: your CAN module and regulator, so they fit inside the pod.</li>
+<li><code>body_d</code>, <code>band_len</code>: the display body's width and the length of the band behind the knob, for the sleeve. <b>Measured</b>: 46.48 mm and 16.5 mm (back face of the acrylic plate to just below the knob).</li>
+</ul>
+
+<h2>8.3 The sleeve <span class="badge b-ten">TENTATIVE</span></h2>
+<p>The pod's wall continues forward as a sleeve over the dark band of the display body, so the case wraps all the way
+to the turning knob instead of ending at the back plate. It is not yet printed or test-fitted.</p>
+<table>
+<tr><th style="width:34%">Size</th><th>Value</th></tr>
+<tr><td>Sleeve length past the adapter</td><td>13.78 mm (16.5 mm band &minus; 1.92 mm plate &minus; 0.8 mm gap before the knob)</td></tr>
+<tr><td>Bore</td><td>46.88 mm (0.2 mm clearance all round the 46.48 mm body)</td></tr>
+<tr><td>Wall</td><td>1.6 mm, so the pod is 50.08 mm across</td></tr>
+<tr><td>Adapter ring</td><td>46.38 mm across, so it sits inside the sleeve</td></tr>
+</table>
+<ul>
+<li>The knob must still turn freely: check the 0.8 mm gap (<code>sleeve_gap</code>) after fitting.</li>
+<li>If the sleeve binds on the body, raise <code>sleeve_clear</code> by 0.1 mm, especially with stiff filaments such as PPA-CF.</li>
+<li>For the plain pod without a sleeve (the first test print), set <code>use_sleeve = 0</code> and export the pod and adapter again.</li>
 </ul>
 <p>Export a part with: <code>openscad -o pod.stl -D 'part="pod"' case.scad</code> (parts: adapter, pod, obdbox, obdlid).</p>
 
@@ -419,7 +436,7 @@ with the same two screws.</li>
 <li>Bring the 4-wire cable in through the pod's cable notch. Zip-tie it to the bar inside for strain relief. Connect
 CAN-H/CAN-L to the module, and 5 V/GND to the MX1.25 pigtail.</li>
 <li>Plug the pigtail into the display&rsquo;s USB IN socket.</li>
-<li>Slide the pod over the adapter skirt and fix it with the two <b>M3 &times; 8</b> side screws.</li>
+<li>Slide the pod over the adapter skirt (its sleeve slides over the display body) and fix it with the two <b>M3 &times; 8</b> side screws. Check the knob still turns freely.</li>
 <li>Glue or press the <b>40 mm steel plate</b> into the pocket on the back.</li>
 </ol>
 
