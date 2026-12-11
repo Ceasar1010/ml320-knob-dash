@@ -44,6 +44,20 @@
   pigtail carries 5 V and GND into it. Keep the USB-A cable that came with the display uncut for
   uploading firmware and reading the car scan: unplug the car pigtail and plug that cable in.
 
+### Cable lengths
+
+Starting lengths, tentative: cut a little long, test-fit everything in the case, then trim.
+
+![Cable lengths](wiring-lengths.svg)
+
+| Run | Length | Why |
+|---|---|---|
+| Inside the pod: display plugs to CAN module and regulator | 8–10 cm | The pod can come off and sit beside the display without unplugging |
+| Main cable past the pod's zip tie | 3–4 cm | The tie takes any pull before the wires split off |
+| OBD box to the display pod (4-wire cable) | your route + 20–30 cm (usually 1–1.5 m) | Measure the real route with a string |
+| OBD plug to OBD box | 10–20 cm | The box tucks up and zip-ties to the harness |
+| Leads inside the OBD box | 2–3 cm | Short, neat joints |
+
 ## Rear camera (under development)
 
 > [!CAUTION]
