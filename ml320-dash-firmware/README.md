@@ -9,7 +9,9 @@ trouble codes, four-tap power-off, idle-off and sleep behaviour.
 - **Compiles**, but **not yet run on the real board**. Expect a round of small fixes on the first hardware test.
 - Board: **Elecrow CrowPanel 1.28" HMI ESP32 Rotary Display** (silkscreen "ESP32 Display 1.28 V1.1",
   ESP32-S3R8, GC9A01 240x240, CST816D touch). Pins in `include/config.h` come from Elecrow's example code.
-- Pressing the knob works like touching the screen: press to tap, press and hold for settings.
+- Touch the screen lightly to tap or hold. Pressing firmly until the knob **clicks** has its own jobs on
+  the gauges: click = back to the Overview, click and hold = night mode on/off, double click = show the
+  rear camera. Elsewhere a click works like a tap.
 
 ## CAN module wiring (UART plug)
 
@@ -63,6 +65,7 @@ Serial monitor keys (type and press Enter):
 | `e` | add sample EGR codes |
 | `p` | add glow plug codes (cylinder 3 stored, 6 pending) |
 | `r` | DPF regen on/off (shows the "Keep driving" notice) |
+| `n` / `N` / `v` | knob click / click and hold / double click |
 | `k` | stuck thermostat (shows "Thermostat?" after 2 min running, 1 min above 60 km/h in demo mode) |
 
 The demo starts with a cold engine, so "Warming up" shows for the first half minute or so.
@@ -144,7 +147,7 @@ to the gauges when it stops.
 - Turn it on in Settings > **Rear camera** (off by default, so the dash's Wi-Fi stays off if you
   have no camera). **Guide lines** shows fixed parking lines: red very close, amber close, green
   room to go.
-- Tap the screen to hide the camera until the next time you reverse.
+- Tap or click to hide the camera until the next time you reverse; double click to bring it back.
 - Bench test without a camera: press `c` in the serial monitor for a test picture.
 - The Wi-Fi details are in `include/link.h`, identical to the camera's copy. The password is in
   `cam_secrets.h` at the top of the repository, which Git ignores: copy `cam_secrets.example.h`

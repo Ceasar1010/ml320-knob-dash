@@ -67,6 +67,9 @@ void loop() {
       case 'd': inputInject(EV_ROT, 1); break;
       case 't': inputInject(EV_TAP); break;
       case 'h': inputInject(EV_HOLD); break;
+      case 'n': inputInject(EV_CLICK); break;         // knob click
+      case 'N': inputInject(EV_CLICK_HOLD); break;    // knob click held
+      case 'v': inputInject(EV_CLICK); inputInject(EV_DCLICK); break;  // double click
       // Car scan (see scan.h). Upper case so they never clash with demo keys.
       case 'S': uiStartScan(false); break;   // listen 60 s, then ask the standard questions
       case 'R': uiStartScan(true); break;    // record a scan tool, until X

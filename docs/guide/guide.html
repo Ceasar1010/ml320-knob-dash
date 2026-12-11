@@ -314,6 +314,7 @@ This proves the screen, knob and touch work before you go near the car.</p>
 <tr><td><code>i</code></td><td>Ignition off / on (tests sleep)</td><td><code>p</code></td><td>Add glow plug codes</td></tr>
 <tr><td><code>s</code> / <code>g</code></td><td>Stop and idle / drive again</td><td><code>r</code></td><td>DPF regeneration on/off</td></tr>
 <tr><td><code>k</code></td><td>Stuck thermostat</td><td><code>c</code></td><td>Rear camera test picture</td></tr>
+<tr><td><code>n</code> / <code>N</code></td><td>Knob click / click and hold</td><td><code>v</code></td><td>Knob double click</td></tr>
 </table>
 
 <!-- ============================ 8 ============================ -->
@@ -450,9 +451,8 @@ then sleeps. Measure the current on the +12 V wire while it sleeps (put the mult
 
 <!-- ============================ 12 ============================ -->
 <h1>12. Using the dash: controls</h1>
-<p>Everything is done with the <b>knob</b> (turn it) and a <b>tap</b> or <b>hold</b> on the screen. Pressing the knob
-works the same as touching the screen: a short press is a tap, a press of about 0.7 s is a hold. A ring
-fills around the edge while you hold.</p>
+<p>Everything is done with the <b>knob</b>: turn it, touch the screen lightly (a <b>tap</b>, or a <b>hold</b> of about
+0.7 s), or press firmly until it <b>clicks</b>. A ring fills around the edge while you hold.</p>
 <table>
 <tr><th style="width:22%">Where</th><th style="width:16%">Turn</th><th style="width:28%">Tap</th><th>Hold</th></tr>
 <tr><td>Gauge pages</td><td>Next / previous page</td><td>Reset the peak value</td><td>Open Settings</td></tr>
@@ -460,8 +460,20 @@ fills around the edge while you hold.</p>
 <tr><td>"Clear codes?" screen</td><td>Choose Cancel or Clear</td><td>Confirm the choice</td><td>Cancel</td></tr>
 <tr><td>Settings</td><td>Move up and down; or change the value being edited</td><td>Start / stop editing a setting; run an action</td><td>Save and exit</td></tr>
 <tr><td>Rear camera view</td><td>Nothing</td><td>Hide the camera until the next time you reverse</td><td>Hide the camera</td></tr>
-<tr><td>Any page</td><td colspan="3"><b>Four quick taps</b> (within 1.5 s): turn the dash off until the next drive (section 16).</td></tr>
+<tr><td>Any page</td><td colspan="3"><b>Four quick taps</b> (within 1.5 s): turn the dash off until the next drive (section 16). Clicks don't count, so a firm press can't turn it off by accident.</td></tr>
 </table>
+
+<h2>The knob click</h2>
+<p>A click is easy to find without looking, so on the gauges and the camera view it has its own jobs. On every
+other screen (Settings, "Clear codes?", the car scan) a click works like a tap, and a click held down works like a hold.</p>
+<table>
+<tr><th style="width:22%">Click</th><th>On the gauges and the camera view</th></tr>
+<tr><td>Click</td><td><b>Back to the Overview</b> from any page. On the camera view it also hides the camera.</td></tr>
+<tr><td>Click and hold (0.7 s)</td><td><b>Night mode on / off</b>, without opening Settings.</td></tr>
+<tr><td>Double click (within 0.4 s)</td><td><b>Show the rear camera</b> again after you hid it, while in reverse. Shows "No camera" if no picture is coming in. The first click of the two still goes to the Overview.</td></tr>
+</table>
+<p class="small">The knob click is read on GPIO41 <span class="badge b-ten">TENTATIVE</span>: confirmed on the first bench test.
+A firm press also touches the glass, so the dash counts any press that closes the switch as a click.</p>
 
 <!-- ============================ 13 ============================ -->
 <h1>13. Using the dash: screens</h1>
@@ -628,7 +640,7 @@ this section may not be accurate or reflect the final design.</div>
 amber close, green room to go. The picture is mirrored, like a normal backup camera.</li>
 <li>You leave reverse. The camera loses power, and the dash goes back to the page you were on.</li>
 </ol>
-<p>Turn it on in <b>Settings &rarr; Rear camera</b>. Tap the screen to hide the camera until the next time you reverse.</p>
+<p>Turn it on in <b>Settings &rarr; Rear camera</b>. Tap or click to hide the camera until the next time you reverse; double click to bring it back.</p>
 </div></div>
 <div class="fig"><img src="../wiring-rearcam.svg" alt="Rear camera wiring"><div class="cap">Figure 18.1: rear camera wiring (under development).</div></div>
 <p>Camera firmware: <code>rearcam-firmware</code>. Before uploading, confirm the board's camera pins in its

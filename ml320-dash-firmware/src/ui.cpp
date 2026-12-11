@@ -679,7 +679,31 @@ static void scanExit() {
 // ---------------------------------------------------------------------
 //  Input handling
 // ---------------------------------------------------------------------
+// Knob click on the gauges: click = Overview, hold = night mode, double = camera.
+static void clickEvent(const Event& e) {
+  GaugeId P[G_COUNT];
+  uint8_t n = pages(P);
+  if (e.type == EV_CLICK) {
+    uint8_t to = 0;
+    for (uint8_t i = 0; i < n; i++) if (P[i] == G_QUAD) to = i;
+    if (page != to) { page = to; dtcIdx = -1; obdSetFocus(P[page]); }
+    return;
+  }
+  if (e.type == EV_CLICK_HOLD) {
+    set.night = !set.night;
+    settingsSave();
+    toast(set.night ? "Night mode on" : "Night mode off");
+    return;
+  }
+  if (e.type == EV_DCLICK) {                // the first click already went to the Overview
+    if (!set.cam) toast("Camera is off");
+    else if (!camLive()) toast("No camera");
+    else camDismissed = false;               // uiUpdate switches to it
+  }
+}
+
 static void gaugeEvent(const Event& e) {
+  if (e.type >= EV_CLICK) { clickEvent(e); return; }
   GaugeId P[G_COUNT];
   uint8_t n = pages(P);
   if (page >= n) page = 0;
@@ -745,9 +769,15 @@ static void settingsEvent(const Event& e) {
   }
 }
 
-void uiEvent(const Event& e) {
+void uiEvent(const Event& ev) {
   lastInput = millis();
   idleMs = 0;
+  // Outside the gauges and the camera, a knob click works like a touch.
+  Event e = ev;
+  if (mode != M_GAUGE && mode != M_CAMERA) {
+    if (e.type == EV_CLICK || e.type == EV_DCLICK) e.type = EV_TAP;
+    else if (e.type == EV_CLICK_HOLD) e.type = EV_HOLD;
+  }
   switch (mode) {
     case M_IDLEOFF:   setMode(M_GAUGE); return;
     case M_MANUALOFF:
@@ -761,7 +791,8 @@ void uiEvent(const Event& e) {
       return;
     case M_GAUGE:     gaugeEvent(e); return;
     case M_SETTINGS:  settingsEvent(e); return;
-    case M_CAMERA:      // tap: back to the gauges until the next time you reverse
+    case M_CAMERA:      // tap or click: back to the gauges until the next time you reverse
+      if (e.type == EV_CLICK_HOLD) { clickEvent(e); return; }   // night mode works here too
       if (e.type != EV_ROT) { camDismissed = true; setMode(M_GAUGE); }
       return;
     case M_SCAN:

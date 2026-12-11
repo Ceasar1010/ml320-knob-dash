@@ -32,9 +32,11 @@ static void IRAM_ATTR encIsr() {
   encState = s;
 }
 
-// ---- Touch ---------------------------------------------------------------
-static bool down = false, holdFired = false;
-static uint32_t downAt = 0;
+// ---- Touch and knob click -------------------------------------------------
+// Pressing hard enough to click the switch also touches the glass, so a press
+// counts as a click if the switch closed at any time during it.
+static bool down = false, holdFired = false, clicked = false;
+static uint32_t downAt = 0, lastClickAt = 0;
 
 void inputBegin(LGFX* lcd) {
   L = lcd;
@@ -57,18 +59,29 @@ void inputTask() {
   while (c - used >= ENC_STEPS_PER_DETENT) { used += ENC_STEPS_PER_DETENT; inputInject(EV_ROT, ENC_REVERSE ? -1 : 1); }
   while (used - c >= ENC_STEPS_PER_DETENT) { used -= ENC_STEPS_PER_DETENT; inputInject(EV_ROT, ENC_REVERSE ? 1 : -1); }
 
-  // Touch or knob press: tap on release, hold after HOLD_MS.
-  bool now = false;
-  if (L) { int32_t x, y; now = L->getTouch(&x, &y) > 0; }
+  // Touch: tap on release, hold after HOLD_MS. Knob click: the same as click events.
+  bool touch = false, btn = false;
+  if (L) { int32_t x, y; touch = L->getTouch(&x, &y) > 0; }
 #if KNOB_BTN >= 0
-  if (digitalRead(KNOB_BTN) == LOW) now = true;
+  btn = digitalRead(KNOB_BTN) == LOW;
 #endif
+  bool now = touch || btn;
   uint32_t t = millis();
-  if (now && !down) { down = true; holdFired = false; downAt = t; }
-  if (now && down && !holdFired && t - downAt >= HOLD_MS) { holdFired = true; inputInject(EV_HOLD); }
+  if (now && !down) { down = true; holdFired = false; clicked = false; downAt = t; }
+  if (btn) clicked = true;
+  if (now && down && !holdFired && t - downAt >= HOLD_MS) {
+    holdFired = true;
+    inputInject(clicked ? EV_CLICK_HOLD : EV_HOLD);
+  }
   if (!now && down) {
     down = false;
-    if (!holdFired && t - downAt > 20) inputInject(EV_TAP);   // ignore glitches
+    if (!holdFired && t - downAt > 20) {           // ignore glitches
+      if (clicked) {
+        bool dbl = lastClickAt && t - lastClickAt <= DCLICK_MS;
+        inputInject(dbl ? EV_DCLICK : EV_CLICK);
+        lastClickAt = dbl ? 0 : t;
+      } else inputInject(EV_TAP);
+    }
   }
 }
 

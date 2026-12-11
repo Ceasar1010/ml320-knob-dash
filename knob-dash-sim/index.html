@@ -97,6 +97,9 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <button id="bL" aria-label="Turn knob left">&#8630; Turn left</button>
       <button id="bT">Tap</button>
       <button id="bH">Hold</button>
+      <button id="bC" title="Press the knob until it clicks">Click</button>
+      <button id="bCH" title="Press and hold the knob click">Click hold</button>
+      <button id="bDC" title="Two quick knob clicks">Double click</button>
       <button id="bRb" title="Power the dash off and on again">Reboot</button>
       <button id="bR" aria-label="Turn knob right">Turn right &#8631;</button>
     </div>
@@ -136,7 +139,7 @@ pre{background:#121518;border:1px solid var(--line);border-radius:10px;padding:1
       <div><h2>Input log</h2><ol id="log"></ol></div>
       <div>
         <h2>Screens</h2>
-        <p class="note" style="margin-top:0">Turn: next or previous gauge.<br>Tap: reset this gauge's peak.<br>Hold: settings.<br>In settings, turn to move, tap to edit or toggle, turn to change, tap to set. Hold saves and exits.<br>On trouble codes, tap steps through each code and hold asks before clearing them. An amber engine icon shows on every gauge while a stored code is present.<br>Four quick taps on any gauge power the display off. It stays dark until the car shuts down (8 s of quiet here, about a minute or two on the real car), then wakes on the next drive.<br>Idle off: after 10 minutes stopped or with the engine off (both adjustable in settings), the screen turns off and comes back by itself when you drive or start the engine. Use 60x time to test it.<br>Glow plugs: the six plugs as two banks (1-3 right, 4-6 left), read from trouble codes. Red is a stored fault, amber a pending one.<br>Code details add the usual cause on the OM642 in amber.<br>Top notices: "Warming up" (blue, and the shift light trips at 2500 rpm) until the coolant passes 60°C; "DPF regen, keep driving" during a regen; "Thermostat?" if the coolant stays under 75°C after 15 min of driving with 10 min above 60 km/h.<br>Night mode in settings caps brightness at the night level.</p>
+        <p class="note" style="margin-top:0">Turn: next or previous gauge.<br>Tap: reset this gauge's peak.<br>Hold: settings.<br>Knob click (press firmly until it clicks): back to the Overview. Click and hold: night mode on or off. Double click: show the rear camera. Outside the gauges a click works like a tap.<br>In settings, turn to move, tap to edit or toggle, turn to change, tap to set. Hold saves and exits.<br>On trouble codes, tap steps through each code and hold asks before clearing them. An amber engine icon shows on every gauge while a stored code is present.<br>Four quick taps on any gauge power the display off. It stays dark until the car shuts down (8 s of quiet here, about a minute or two on the real car), then wakes on the next drive.<br>Idle off: after 10 minutes stopped or with the engine off (both adjustable in settings), the screen turns off and comes back by itself when you drive or start the engine. Use 60x time to test it.<br>Glow plugs: the six plugs as two banks (1-3 right, 4-6 left), read from trouble codes. Red is a stored fault, amber a pending one.<br>Code details add the usual cause on the OM642 in amber.<br>Top notices: "Warming up" (blue, and the shift light trips at 2500 rpm) until the coolant passes 60°C; "DPF regen, keep driving" during a regen; "Thermostat?" if the coolant stays under 75°C after 15 min of driving with 10 min above 60 km/h.<br>Night mode in settings caps brightness at the night level.</p>
       </div>
     </div>
 
@@ -332,6 +335,18 @@ function act(type,d=0){
  if(ui.mode==='idleoff'){ui.mode='gauge';return'Woke manually from idle screen-off'}
  if(ui.mode==='off'){const m=ui.manualOff;boot(now);ui.noCanT=null;ui.manualOff=false;return m?'Woke manually before the next drive':'Woke the display'}
  if(ui.mode==='boot')return'Ignored while booting';
+ // Knob click: its own jobs on the gauges and the camera, like a touch everywhere else.
+ if(type==='click'||type==='clickhold'||type==='dclick'){
+  if(ui.mode==='gauge'||ui.mode==='camera'){
+   if(type==='clickhold'){set.night=!set.night;save();toast(set.night?'Night mode on':'Night mode off');return set.night?'Night mode on':'Night mode off'}
+   if(ui.mode==='camera'){ui.camDismissed=true;ui.mode='gauge'}
+   if(type==='click'){const P=pages(),i=Math.max(0,P.findIndex(g=>g.type==='quad'));if(ui.page!==i){ui.page=i;ui.dtcIdx=-1;ui.anim={t0:now,dir:-1}}return'Back to the Overview'}
+   if(!set.cam){toast('Camera is off');return'Camera is off in settings'}
+   if(!camLive()){toast('No camera');return'No camera picture (select Reverse)'}
+   ui.camDismissed=false;return'Showing the camera'
+  }
+  type=type==='clickhold'?'hold':'tap';
+ }
  if(ui.mode==='camera'){if(type==='rot')return'';ui.camDismissed=true;ui.mode='gauge';return'Camera hidden until the next reverse'}
  if(ui.mode==='scan'){if(type==='rot')return'';const S=ui.scan;if(S.phase==='saving')return'Wait for it to finish saving';if(S.phase==='listen'||S.phase==='discover'){scanStop(now);return'Stopping the scan'}ui.mode='gauge';ui.noCanT=null;return'Left the scan, normal gauges back'}
  if(ui.mode==='poweroff'){if(type==='rot'){ui.mode='gauge';ui.taps=[];return'Power-off cancelled'}return'Turn the knob to cancel'}
@@ -397,6 +412,11 @@ cv.addEventListener('pointerup',()=>pressEnd(false));
 cv.addEventListener('pointercancel',()=>pressEnd(true));
 $('bL').onclick=()=>rot(-1);$('bR').onclick=()=>rot(1);
 $('bT').onclick=()=>input('tap',0,'Tap');
+// Knob click: a second click within 0.4 s is a double click (the first one still goes to the Overview).
+let lastClick=0;
+$('bC').onclick=()=>{const now=performance.now();if(now-lastClick<=400){lastClick=0;input('dclick',0,'Double click')}else{lastClick=now;input('click',0,'Click')}};
+$('bCH').onclick=()=>input('clickhold',0,'Click hold');
+$('bDC').onclick=()=>{input('click',0,'Click');input('dclick',0,'Double click')};
 // Reboot: like pulling power. Settings stay (they live in flash); peaks, codes read and screens reset.
 $('bRb').onclick=()=>{const now=performance.now();
  Object.assign(ui,{menu:'main',sel:0,sy:0,edit:false,toast:null,lastIn:now,noCanT:null,peaks:{},dtcIdx:-1,cSel:0,taps:[],manualOff:false,armed:false,quietT:null,idleS:0,scan:null});

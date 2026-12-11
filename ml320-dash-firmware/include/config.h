@@ -63,6 +63,7 @@
 #define PROBE_LISTEN_MS  400     // how long each check listens for a reply
 #define HOLD_MS          700     // press this long = hold
 #define MULTITAP_MS      1500    // four taps within this window = power off
+#define DCLICK_MS        400     // two knob clicks within this = double click
 
 #if !PINS_CONFIRMED && !defined(COMPILE_CHECK)
 #error "Fill in your board's pins in include/config.h, then set PINS_CONFIRMED to 1."
