@@ -52,7 +52,8 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
 - [x] Adapter screw positions and plate thickness measured on the real display
 - [x] Sleeve: the pod wall carries forward over the display body to just behind the knob (sized from
       measurements; `use_sleeve = 0` gives the plain pod)
-- [ ] Print and test-fit the sleeved pod and adapter: knob turns freely, sleeve doesn't bind
+- [x] First sleeved print: 2.46 mm short, so the sleeve is now 16.24 mm (was 13.78 mm)
+- [ ] Print and test-fit the longer sleeve: reaches the knob, knob turns freely, sleeve doesn't bind
 - [ ] Test-fit in the car, then adjust
 
 ### 1.4 Wiring 🔄

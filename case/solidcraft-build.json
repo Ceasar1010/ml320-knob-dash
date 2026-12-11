@@ -1,5 +1,5 @@
 {
- "about": "ML320 knob dash enclosures v3 (adapter screws at the measured positions: 37.93 mm apart, 45/225 deg seen from the back; plate 1.92 mm). Built and checked in SolidCraft: Pod 7872.2, Adapter 5588.4, OBD box 3467.0, OBD lid 1514.9 mm3. Run: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
+ "about": "ML320 knob dash enclosures v3 (adapter screws at the measured positions: 37.93 mm apart, 45/225 deg seen from the back; plate 1.92 mm). + sleeve over the display body (band 18.96 mm, sleeve 16.24 mm past the adapter). Run: solidcraft-cli run solidcraft-build.json --save ml320-dash-case.sc",
  "commands": [
   {
    "command": "parameters.add",
@@ -51,9 +51,16 @@
    }
   },
   {
+   "command": "parameters.add",
+   "params": {
+    "name": "sleeve_od",
+    "expression": "50.08 mm"
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
-    "diameter": "pod_d",
+    "diameter": "sleeve_od",
     "height": "pod_h",
     "base": [
      0,
@@ -70,7 +77,7 @@
    "params": {
     "edges": [
      [
-      24,
+      25.04,
       0,
       0
      ]
@@ -536,7 +543,7 @@
    "command": "solid.extrude",
    "params": {
     "sketch": "Side screw sketch R",
-    "distance": 4,
+    "distance": 5,
     "direction": "positive",
     "operation": "cut",
     "targets": [
@@ -571,13 +578,54 @@
    "command": "solid.extrude",
    "params": {
     "sketch": "Side screw sketch L",
-    "distance": 4,
+    "distance": 5,
     "direction": "negative",
     "operation": "cut",
     "targets": [
      "Pod"
     ],
     "name": "Side screw hole L"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sleeve_len",
+    "expression": "16.24 mm"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "sleeve_od",
+    "height": "ring_t + sleeve_len",
+    "base": [
+     0,
+     0,
+     17.4
+    ],
+    "operation": "join",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Sleeve tube"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 46.88,
+    "height": "ring_t + sleeve_len + 1",
+    "base": [
+     0,
+     0,
+     17.4
+    ],
+    "operation": "cut",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Sleeve bore"
    }
   },
   {
@@ -595,7 +643,7 @@
      0,
      0
     ],
-    "radius": 24
+    "radius": 23.19
    }
   },
   {

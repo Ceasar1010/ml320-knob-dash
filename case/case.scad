@@ -25,7 +25,8 @@ $fn = 96;
 disp_d     = 48.0;   // body diameter (spec: 48 x 48 x 33)
 disp_h     = 33.0;   // body depth incl. knob
 body_d     = 46.48;  // widest part of the body between back plate and knob (measured)
-band_len   = 16.5;   // back face of the acrylic plate to just below the turning knob (measured)
+band_len   = 16.5 + 2.46;   // back face of the acrylic plate to just below the turning knob: 16.5 measured,
+                            // + 2.46 because the first sleeve print came out that much short
 // Back-plate screw positions, measured on the acrylic plate: holes 37.93 mm apart
 // (centre to centre, on a line through the middle), 2.5 mm holes for M2.5 screws.
 // Angle is seen from the BACK of the display, 0 = right, 90 = up. The model's
@@ -76,7 +77,7 @@ reg_size   = [12, 11, 4];   // AMS1117-3.3 mini board
 // 1 = sleeve on. It reaches from the adapter's front face to sleeve_gap short of the knob.
 use_sleeve   = 1;
 sleeve_gap   = 0.8;    // air gap left in front of the turning knob
-sleeve_len   = use_sleeve ? band_len - plexi_t - sleeve_gap : 0;   // = 13.78
+sleeve_len   = use_sleeve ? band_len - plexi_t - sleeve_gap : 0;   // = 16.24
 sleeve_clear = 0.2;    // radial clearance over the display body (raise 0.1 if PPA-CF binds)
 sleeve_wall  = 1.6;
 sleeve_id    = body_d + 2 * sleeve_clear;          // 46.88
