@@ -27,6 +27,28 @@ Ideas for after the prototype works in the car.
   Settings > Record tool logs a scan tool's Mercedes requests for (b).
 - Units: MPG with mph; metric unit to confirm with the owner (km per US gallon, L/100 km or km/L).
 
+## Firmware updates (phase 1B: after the dash works in the car, before the camera)
+
+Copy the GPS speedometer's update design (`ruckushub-speedometer-device`, NOTES.md "Wireless (OTA)
+updates"), adapted for PlatformIO:
+
+- Partition table with two OTA app slots (16 MB flash); ESP-IDF app rollback: the new app marks
+  itself valid only after it has started and reached the gauges.
+- GitHub Actions: `pio run` builds the `.bin`; pushes to `develop` replace a rolling "Dev build"
+  pre-release; published releases get the `.bin` + SHA-256. Pages site from `gh-pages`.
+- USB website: ESP Web Tools manifest (app-only update keeps settings; full install erases them,
+  and the page says so). The board has no USB-C: it plugs in through the USB IN socket with the
+  supplied cable, so this is for the bench.
+- Dash Update page: Wi-Fi station mode on home Wi-Fi or the phone's hotspot (the computer never
+  has to leave its own internet). Checks the GitHub releases API for the chosen channel
+  (Stable/Beta/Dev), shows "New: x.y.z", hold to install; going to an older version asks first.
+  File checked (size + SHA-256) before switching. Parked only.
+- Wi-Fi credentials: entered over USB serial on the bench, kept in NVS, never in Git.
+- Wi-Fi sharing with the camera: the camera only runs in reverse (it is powered by the reverse
+  lights); the Update page only runs parked, so they never need the radio at the same time.
+- Bluetooth stays for the phone app (phase 3). Bluetooth updates are possible later as a backup
+  but slow (about 1-3 minutes for 1.5-2 MB, about 10 m range).
+
 ## Rear camera (software written, waiting for the board)
 
 - Separate ESP32-S3 camera board (NULLLAB ESP32-S3 CAM, OV3660) on the reverse lights, Wi-Fi to

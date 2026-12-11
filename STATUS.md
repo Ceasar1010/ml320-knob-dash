@@ -14,7 +14,8 @@ next one starts:
 | Phase | What | Status |
 |---|---|---|
 | 1 | **Main dash**: gauges, warnings and trouble codes from the OBD-II port | 🔄 In progress: hardware testing next |
-| 2 | **Backup camera**: a Wi-Fi camera on the reverse lights, shown on the dash | ⏸️ Software written, waits for phase 1 |
+| 1B | **Firmware updates**: install new firmware from a website (USB) and over Wi-Fi from GitHub | ⬜ Not started: after phase 1 works in the car |
+| 2 | **Backup camera**: a Wi-Fi camera on the reverse lights, shown on the dash | ⏸️ Software written, waits for phase 1B |
 | 3 | **Android companion app**: trouble code details and history over Bluetooth | ⬜ Not started |
 
 Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not started
@@ -72,6 +73,26 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
 
 ---
 
+## Phase 1B: Firmware updates ⬜
+
+Starts once phase 1 is confirmed working in the car, and is finished before phase 2. Same approach
+as the GPS speedometer project. The repository is public, so the dash needs no GitHub password.
+
+- [ ] GitHub Actions builds the firmware on every push and attaches the `.bin` (with SHA-256) to
+      releases: Stable (releases), Beta (pre-releases), Dev (rolling build)
+- [ ] Two firmware slots (A/B) with automatic rollback if a new version fails to start; first
+      OTA-ready install by USB
+- [ ] **USB update website** on GitHub Pages (ESP Web Tools, Chrome/Edge): for the first install
+      and recovery on the bench. Owner turns on Pages once (Settings → Pages → gh-pages)
+- [ ] **Update page on the dash** (Settings → Update, parked only): joins home Wi-Fi in the
+      driveway, or the phone's hotspot anywhere, checks GitHub, shows the new version, hold to
+      install. Wi-Fi is on only while this page is open
+- [ ] Save home Wi-Fi and phone hotspot details on the dash (entered over USB on the bench, never
+      stored in Git)
+- [ ] Fallback with no internet: the dash makes its own network and a phone uploads a `.bin`
+
+---
+
 ## Phase 2: Backup camera ⏸️
 
 A separate ESP32-S3 camera board at the rear, powered by the reverse lights. Selecting reverse
@@ -111,5 +132,7 @@ Leaving reverse turns it off and the gauges come back.
   confirmation. It never changes coding or settings in any of the car's modules.
 - **The dash works on its own.** The camera and the app add to it, but the dash never depends on
   them.
+- **Updates never happen while driving.** Wi-Fi for updates is on only while the Update page is
+  open with the car parked. The camera uses Wi-Fi only in reverse, so the two never overlap.
 
 See [ROADMAP.md](ROADMAP.md) for the technical notes behind each item.
