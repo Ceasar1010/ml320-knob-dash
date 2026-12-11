@@ -24,6 +24,8 @@ $fn = 96;
 // ---------- display (Elecrow CrowPanel 1.28" rotary) ----------
 disp_d     = 48.0;   // body diameter (spec: 48 x 48 x 33)
 disp_h     = 33.0;   // body depth incl. knob
+body_d     = 46.48;  // widest part of the body between back plate and knob (measured)
+band_len   = 16.5;   // back face of the acrylic plate to just below the turning knob (measured)
 // Back-plate screw positions, measured on the acrylic plate: holes 37.93 mm apart
 // (centre to centre, on a line through the middle), 2.5 mm holes for M2.5 screws.
 // Angle is seen from the BACK of the display, 0 = right, 90 = up. The model's
@@ -44,6 +46,7 @@ plexi_t    = 1.92;   // thickness of the acrylic plate it replaces (measured)
 head_cb    = 1.8;    // recess for the display's own M2.5 screw heads
 ring_t     = plexi_t + head_cb;
 ring_id    = 34;
+ring_od    = body_d - 0.1;   // flush with the display body, fits inside the sleeve
 skirt_od   = 43.6;   // slides inside the pod (pod inside = 44)
 skirt_t    = 1.8;
 skirt_h    = 8;
@@ -70,11 +73,14 @@ reg_size   = [12, 11, 4];   // AMS1117-3.3 mini board
 
 // ---------- sleeve (pod wall carried forward over the display body) ----------
 // Covers the band between the pod and the knob. 0 = no sleeve (the printed prototype).
-sleeve_len   = 0;      // MEASURE: adapter front face to the back of the part that turns, minus gap
-sleeve_gap   = 0.8;    // air gap left in front of the turning knob (included in sleeve_len)
-sleeve_clear = 0.2;    // radial clearance over the display body
+// 1 = sleeve on. It reaches from the adapter's front face to sleeve_gap short of the knob.
+use_sleeve   = 1;
+sleeve_gap   = 0.8;    // air gap left in front of the turning knob
+sleeve_len   = use_sleeve ? band_len - plexi_t - sleeve_gap : 0;   // = 13.78
+sleeve_clear = 0.2;    // radial clearance over the display body (raise 0.1 if PPA-CF binds)
 sleeve_wall  = 1.6;
-sleeve_od    = disp_d + 2 * (sleeve_clear + sleeve_wall);
+sleeve_id    = body_d + 2 * sleeve_clear;          // 46.88
+sleeve_od    = sleeve_id + 2 * sleeve_wall;        // 50.08
 
 // ---------- OBD box ----------
 buck_size  = [23, 18, 8];   // EY9 buck board incl. inductor: MEASURE after snapping apart
@@ -124,7 +130,7 @@ module sleeve() {   // joined to the pod: thick outer wall below, open tube over
       translate([0, 0, edge_ch]) cylinder(d = sleeve_od, h = pod_h + ring_t + sleeve_len - edge_ch);
       cylinder(d = sleeve_od - 2 * edge_ch, h = edge_ch);
     }
-    translate([0, 0, pod_h - 0.01]) cylinder(d = disp_d + 2 * sleeve_clear, h = ring_t + sleeve_len + 1);
+    translate([0, 0, pod_h - 0.01]) cylinder(d = sleeve_id, h = ring_t + sleeve_len + 1);
     translate([0, 0, -1]) cylinder(d = pod_d - 1, h = pod_h + 2);    // keeps the pod's own inside
     translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);
     for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z]) rotate([0, 90, 0]) cylinder(d = side_hole, h = 12, center = true);
@@ -136,7 +142,7 @@ module sleeve() {   // joined to the pod: thick outer wall below, open tube over
 module adapter() {   // modelled in place: ring on the pod rim, skirt hanging into the pod
   difference() {
     union() {
-      translate([0, 0, pod_h]) difference() { cylinder(d = pod_d, h = ring_t); translate([0, 0, -1]) cylinder(d = ring_id, h = ring_t + 2); }
+      translate([0, 0, pod_h]) difference() { cylinder(d = use_sleeve ? ring_od : pod_d, h = ring_t); translate([0, 0, -1]) cylinder(d = ring_id, h = ring_t + 2); }
       translate([0, 0, pod_h - skirt_h]) difference() { cylinder(d = skirt_od, h = skirt_h + 0.01); translate([0, 0, -1]) cylinder(d = skirt_od - 2 * skirt_t, h = skirt_h + 2); }
       for (sx = [-1, 1]) translate([sx * 17.4 - 4, -4, pod_h - skirt_h]) cube([8, 8, skirt_h]);
     }
@@ -187,8 +193,9 @@ module obdlid() {
 
 // ---------- stand-ins (preview only) ----------
 module display_standin() {   // band behind the knob (~23 mm from photos) + turning knob
-  color("#2a2d31") cylinder(d = disp_d - 1, h = 23);                    // body band (light ring, trim)
-  color("#c9ccd1") translate([0, 0, 23]) cylinder(d = disp_d, h = disp_h - 23 - 1); // knurled knob
+  bl = band_len - plexi_t;
+  color("#2a2d31") cylinder(d = body_d, h = bl);                        // body band (light ring, trim)
+  color("#c9ccd1") translate([0, 0, bl]) cylinder(d = disp_d, h = 10); // knurled knob (turns)
   color("#111418") translate([0, 0, disp_h - 1]) cylinder(d = disp_d - 6, h = 1); // glass
 }
 module boards_standin() {
@@ -197,7 +204,7 @@ module boards_standin() {
 }
 module plate_standin() { color("#222") translate([0, 0, -0.5]) cylinder(d = 40, h = 0.5); }
 
-if (part == "pod") { pod(); if (sleeve_len > 0) sleeve(); }
+if (part == "pod") { pod(); if (use_sleeve) sleeve(); }
 else if (part == "adapter") adapter();
 else if (part == "obdbox") obdbox();
 else if (part == "obdlid") obdlid();
