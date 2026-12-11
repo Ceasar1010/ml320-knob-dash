@@ -5,7 +5,7 @@
 Where the ML320 knob dash is in development, and what's left. Updated December 2026.
 
 > **Where we are now:** the dash firmware runs on the real display and passed its bench test in
-> demo mode (screen, knob, touch, settings). **Next:** smoother fonts, then wire it to the car.
+> demo mode (screen, knob, touch, knob click, settings, smooth fonts). **Next:** wire it to the car.
 
 The project is built in three phases, one at a time. Each phase has to work in the car before the
 next one starts:
@@ -62,8 +62,8 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
 - [x] **Bench test in demo mode** (December 11, 2026): boot screen, gauges, knob (one page per
       click, right = forward), light tap, knob click, touch position, settings, brightness, four-tap
       power-off and wake. First flash found and fixed a boot loop (bootloader flash size).
-- [ ] Smoother fonts: the board's text looks rough and some labels overflow (the simulator's
-      browser fonts are smoothed). Switch to anti-aliased fonts and fit every label.
+- [x] Smooth fonts: anti-aliased Montserrat at the simulator's sizes; every label fits on the board
+- [x] Knob click on the board: click = Overview, double click = camera, click and hold = night mode
 - [ ] Check whether the board has PSRAM (esptool reports none; it runs the `knobdash-nopsram` build)
 - [ ] First car connection (`DEMO_MODE 0`): live speed, RPM and coolant
 - [ ] Run the car scan and review the dump: which values and modules the car exposes
