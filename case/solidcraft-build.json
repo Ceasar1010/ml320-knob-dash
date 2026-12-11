@@ -401,6 +401,60 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.4,
+    "height": 16,
+    "base": [
+     62,
+     10.2,
+     10.8
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "OBD box"
+    ],
+    "name": "Snap groove +Y"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.4,
+    "height": 16,
+    "base": [
+     62,
+     -10.2,
+     10.8
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "OBD box"
+    ],
+    "name": "Snap groove -Y"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3,
+    "width": 8,
+    "height": 1.2,
+    "center": [
+     86,
+     0,
+     12.0
+    ],
+    "operation": "cut",
+    "targets": [
+     "OBD box"
+    ],
+    "name": "Pry notch"
+   }
+  },
+  {
    "command": "solid.box",
    "params": {
     "length": 33.2,
@@ -419,13 +473,13 @@
   {
    "command": "solid.box",
    "params": {
-    "length": 29.6,
-    "width": 20.6,
-    "height": 2,
+    "length": 29.8,
+    "width": 20.8,
+    "height": 3,
     "center": [
      110,
      0,
-     2.6
+     3.1
     ],
     "operation": "join",
     "name": "Lid lip",
@@ -437,19 +491,55 @@
   {
    "command": "solid.box",
    "params": {
-    "length": 27.2,
-    "width": 18.2,
-    "height": 2,
+    "length": 27.4,
+    "width": 18.4,
+    "height": 3.2,
     "center": [
      110,
      0,
-     2.6
+     3.2
     ],
     "operation": "cut",
     "name": "Lid lip hollow",
     "targets": [
      "OBD lid"
     ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 14,
+    "base": [
+     103,
+     10.2,
+     3.4
+    ],
+    "axis": "X",
+    "operation": "join",
+    "targets": [
+     "OBD lid"
+    ],
+    "name": "Snap ridge +Y"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 14,
+    "base": [
+     103,
+     -10.2,
+     3.4
+    ],
+    "axis": "X",
+    "operation": "join",
+    "targets": [
+     "OBD lid"
+    ],
+    "name": "Snap ridge -Y"
    }
   },
   {

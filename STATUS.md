@@ -53,6 +53,8 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
 - [x] Sleeve: the pod wall carries forward over the display body to just behind the knob (sized from
       measurements; `use_sleeve = 0` gives the plain pod)
 - [x] First sleeved print: 2.46 mm short, so the sleeve is now 16.24 mm (was 13.78 mm)
+- [x] OBD box lid was loose: now a snap fit (ridges on the lip, grooves in the box, 0.1 mm clearance, pry notch)
+- [ ] Print the OBD box and lid again and check the lid clicks in and stays put
 - [ ] Print and test-fit the longer sleeve: reaches the knob, knob turns freely, sleeve doesn't bind
 - [ ] Test-fit in the car, then adjust
 

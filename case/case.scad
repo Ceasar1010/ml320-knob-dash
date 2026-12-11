@@ -92,8 +92,15 @@ box_in     = [buck_size[0] + 2 * box_clear + 4, buck_size[1] + 2 * box_clear, bu
 box_out    = [box_in[0] + 2 * box_wall, box_in[1] + 2 * box_wall, box_in[2] + box_floor];
 wire_hole  = 6.0;           // one each end: 4 wires in from the OBD plug, 4 out to the pod
 lid_t      = 1.6;
-lip_h      = 2.0;
-lip_gap    = 0.2;           // friction fit; raise to 0.3 if too tight
+lip_h      = 3.0;
+lip_gap    = 0.1;           // close fit; the snap ridges do the holding
+// Snap fit: a rounded ridge on each long side of the lid's lip clicks into a groove inside the box wall.
+snap_len   = 14;            // ridge length (groove is 2 mm longer)
+snap_d     = 1.2;           // ridge diameter; it stands 0.4 mm proud of the lip (0.3 mm past the wall)
+snap_in    = 0.2;           // ridge centre sits this far inside the lip face
+snap_down  = 1.8;           // ridge centre below the lid's underside
+groove_d   = 1.4;           // groove is 0.1 mm bigger all round, so the seated lid isn't under load
+pry        = [3, 8, 1.2];   // notch in one end of the box rim, to lever the lid off
 ear_w      = 8;             // zip-tie ears for fixing to the harness
 tie_slot   = [4.5, 2.2];
 
@@ -173,6 +180,11 @@ module obdbox() {
     // tie slots in the ears
     for (s = [-1, 1]) translate([-tie_slot[0] / 2, s * (box_out[1] / 2 + ear_w / 2) - tie_slot[1] / 2, -1])
       cube([tie_slot[0], tie_slot[1], 10]);
+    // snap grooves inside the long walls
+    for (s = [-1, 1]) translate([0, s * (box_in[1] / 2 - lip_gap - snap_in), box_out[2] - snap_down])
+      rotate([0, 90, 0]) cylinder(d = groove_d, h = snap_len + 2, center = true);
+    // pry notch in the rim at one end
+    translate([box_out[0] / 2 - 0.6 - pry[0] / 2, 0, box_out[2] - pry[2] / 2]) cube([pry[0], pry[1], pry[2] + 0.01], center = true);
   }
   // two low rails so the board sits clear of the floor wiring
   for (s = [-1, 1]) translate([-buck_size[0] / 2, s * (buck_size[1] / 2 - 1) - 0.75, box_floor - 0.01])
@@ -190,6 +202,9 @@ module obdlid() {
     for (s = [-1, 1]) translate([s * (box_in[0] / 2), 0, lid_t + lip_h])
       rotate([0, 90, 0]) cylinder(d = wire_hole + 1, h = 6, center = true);
   }
+  // snap ridges on the long sides of the lip
+  for (s = [-1, 1]) translate([0, s * (box_in[1] / 2 - lip_gap - snap_in), lid_t + snap_down])
+    rotate([0, 90, 0]) cylinder(d = snap_d, h = snap_len, center = true);
 }
 
 // ---------- stand-ins (preview only) ----------
