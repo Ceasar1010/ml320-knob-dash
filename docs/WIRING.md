@@ -20,9 +20,9 @@
 | buck IN+ | P6KE18A, striped end | short lead |
 | P6KE18A, other end | buck IN− (ground) | short lead |
 | OBD pins 4 and 5 (ground) | buck IN− | black, 20 AWG (join both pins) |
-| buck OUT+ (5.0 V) | USB-C power plug, 5 V | red, in the 4-wire cable |
-| buck OUT− | USB-C power plug, GND | black, in the 4-wire cable |
-| USB-C power plug | display's USB-C port | |
+| buck OUT+ (5.0 V) | display **USB IN** plug, 5V pin (MX1.25 4-pin pigtail, red) | red, in the 4-wire cable |
+| buck OUT− | display **USB IN** plug, GND pin (pigtail, black) | black, in the 4-wire cable |
+| pigtail D− and D+ (white, green) | not connected: tape or heat-shrink the ends | |
 | OBD pin 6 (CAN-H) | CAN module H | orange, twisted with CAN-L |
 | OBD pin 14 (CAN-L) | CAN module L | green, twisted with CAN-H |
 | display UART plug, GND | CAN module GND and AMS1117 GND | black |
@@ -39,7 +39,10 @@
 - **Never feed the CAN module 5 V.** It is a 3.3 V part, fed through the AMS1117.
 - The UART plug's 5 V is switched by GPIO2, so the CAN module is only powered while the dash is
   awake. This also keeps the ESP32's start-up messages on GPIO43 off the car's bus.
-- Not yet confirmed: how 5 V best reaches the display. The diagram uses a USB-C power plug.
+- **The display has no USB-C port.** Power and programming both go through its 4-pin **USB IN**
+  plug (1.25 mm pitch, MX1.25 style; pins 5V, D−, D+, GND). In the car, a spare MX1.25 4-pin
+  pigtail carries 5 V and GND into it. Keep the USB-A cable that came with the display uncut for
+  uploading firmware and reading the car scan: unplug the car pigtail and plug that cable in.
 
 ## Rear camera (under development)
 

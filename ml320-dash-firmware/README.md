@@ -33,7 +33,8 @@ CANH and CANL from the module go to OBD pins 6 and 14.
 2. Open this folder in VS Code (File > Open Folder).
 3. The pins in `include/config.h` are already set for the CrowPanel 1.28".
 4. Leave `DEMO_MODE 1` for the first flash.
-5. Plug the board in with the USB-C data cable and click **Upload** (the right-arrow in the
+5. Plug the board in with the USB-A cable that came with it (its small 4-pin plug goes into the
+   **USB IN** socket on the back; the board has no USB-C) and click **Upload** (the right-arrow in the
    blue status bar). The first build downloads the ESP32 tools, which takes a few minutes.
 6. Click **Serial Monitor** (the plug icon) to see log messages.
 

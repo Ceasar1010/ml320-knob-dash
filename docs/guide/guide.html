@@ -211,7 +211,7 @@ quantities may change.</div>
 <h2>4.1 Electronics (main dash)</h2>
 <table>
 <tr><th style="width:22%">Part</th><th style="width:40%">Spec</th><th style="width:5%">Qty</th><th>Notes and status</th></tr>
-<tr><td><b>Round rotary display</b></td><td>Elecrow <b>CrowPanel 1.28" HMI ESP32 Rotary Display</b>. ESP32-S3R8, 16 MB flash, 8 MB PSRAM, GC9A01 240&times;240 round IPS, CST816D touch, rotary encoder with push, USB-C, 4-pin UART plug. Silkscreen "ESP32 Display 1.28 V1.1". About 48 &times; 48 &times; 33 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> The firmware and enclosure are made for this exact board.</td></tr>
+<tr><td><b>Round rotary display</b></td><td>Elecrow <b>CrowPanel 1.28" HMI ESP32 Rotary Display</b>. ESP32-S3R8, 16 MB flash, 8 MB PSRAM, GC9A01 240&times;240 round IPS, CST816D touch, rotary encoder with push, 4-pin USB IN plug (power and programming, no USB-C), 4-pin UART plug. Silkscreen "ESP32 Display 1.28 V1.1". About 48 &times; 48 &times; 33 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> The firmware and enclosure are made for this exact board.</td></tr>
 <tr><td><b>CAN transceiver module</b></td><td><b>SN65HVD230</b> breakout (3.3 V CAN transceiver, pins 3V3, GND, CTX, CRX, CANH, CANL). About 23 &times; 16 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Remove its 120 &Omega; termination resistor (section 10).</td></tr>
 <tr><td><b>3.3 V regulator</b></td><td><b>AMS1117-3.3</b> mini board, 5 V in, 3.3 V out, 800 mA. About 12 &times; 11 mm.</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Powers the CAN module from the display's UART plug.</td></tr>
 <tr><td><b>Buck converter</b></td><td>Small adjustable DC-DC step-down. Input at least 6&ndash;24 V (car spikes higher; the TVS clamps them), output set to <b>5.0 V</b>, rated <b>1.5 A or more</b>. About 23 &times; 18 &times; 8 mm to fit the OBD box.</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> The OBD box is sized for the prototype's board; measure yours.</td></tr>
@@ -219,7 +219,7 @@ quantities may change.</div>
 <tr><td><b>TVS diode</b></td><td><b>P6KE18A</b>, 600 W, 18 V unidirectional</td><td>1</td><td><span class="badge b-sel">SELECTED</span> Clamps voltage spikes from the car.</td></tr>
 <tr><td><b>Inline fuse holder</b></td><td>Blade type (ATO/ATC or mini), 18&ndash;20 AWG leads, with a <b>2 A</b> fuse</td><td>1</td><td><span class="badge b-sel">SELECTED</span></td></tr>
 <tr><td><b>OBD-II plug</b></td><td>16-pin <b>male</b> OBD-II connector with open wire leads (pigtail) or a DIY shell. Pins used: 4, 5, 6, 14, 16.</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> A low-profile, right-angle plug keeps it clear of your knees.</td></tr>
-<tr><td><b>USB-C power plug</b></td><td>USB-C male plug or pigtail, power only (5 V and GND)</td><td>1</td><td><span class="badge b-ten">TENTATIVE</span> How 5 V best reaches the display is not yet confirmed.</td></tr>
+<tr><td><b>MX1.25 4-pin pigtails</b></td><td>1.25 mm pitch, 4-pin, MX1.25 style (not JST-GH), with wire leads. One for the display&rsquo;s USB IN plug (5 V and GND only); one spare for the UART plug.</td><td>2</td><td><span class="badge b-sel">SELECTED</span> The display has no USB-C: 5 V goes in through its USB IN plug.</td></tr>
 <tr><td><b>Wire</b></td><td>20 AWG red and black for power; 22&ndash;24 AWG twisted pair for CAN-H and CAN-L (or a 4-core cable with one twisted pair)</td><td>about 1.5 m</td><td><span class="badge b-ten">TENTATIVE</span> Length depends on where you mount the dash.</td></tr>
 <tr><td><b>Short leads</b></td><td>4-pin cable for the display's UART plug (comes with the display)</td><td>1</td><td></td></tr>
 </table>
@@ -257,7 +257,7 @@ accurate or reflect the final design.</div>
 <table>
 <tr><th style="width:30%">Tool</th><th>Used for</th></tr>
 <tr><td>Computer (Windows, macOS or Linux)</td><td>Building and uploading the firmware</td></tr>
-<tr><td>USB-C <b>data</b> cable</td><td>Uploading (some cables are charge-only and won't work)</td></tr>
+<tr><td>USB-A to 4-pin cable <b>(comes with the display)</b></td><td>Uploading firmware and reading the car scan. Keep it uncut.</td></tr>
 <tr><td>3D printer</td><td>The enclosure (or use a print service)</td></tr>
 <tr><td>Soldering iron and solder</td><td>Wiring; a <b>heat-set insert tip</b> helps fit the M3 inserts</td></tr>
 <tr><td><b>Multimeter</b></td><td>Setting the buck to 5.0 V, checking every connection, measuring sleep current</td></tr>
@@ -274,7 +274,7 @@ accurate or reflect the final design.</div>
 <li>In VS Code choose <b>File &rarr; Open Folder</b> and open the <code>ml320-dash-firmware</code> folder.</li>
 <li>Open <code>include/config.h</code>. For the first upload leave <code>#define DEMO_MODE 1</code>: the dash shows a
 simulated drive and needs no wiring.</li>
-<li>Plug the display into the computer with the USB-C data cable.</li>
+<li>Plug the display into the computer with the USB-A cable that came with it (small plug into the USB IN socket on the back).</li>
 <li>Click <b>Upload</b> (the right-arrow in the blue status bar at the bottom). The first build downloads the ESP32
 tools, which takes a few minutes.</li>
 <li>Click <b>Serial Monitor</b> (the plug icon) to see the dash's messages at 115200 baud.</li>
@@ -357,9 +357,9 @@ connection with a multimeter before powering the display.</div>
 <tr><td>Buck IN+</td><td>P6KE18A, striped end</td><td>Short lead</td></tr>
 <tr><td>P6KE18A, other end</td><td>Buck IN&minus;</td><td>Short lead</td></tr>
 <tr><td>OBD pins 4 and 5 (ground)</td><td>Buck IN&minus;</td><td>Black, 20 AWG (join both)</td></tr>
-<tr><td>Buck OUT+ (5.0 V)</td><td>USB-C power plug 5 V</td><td>Red (4-wire cable)</td></tr>
-<tr><td>Buck OUT&minus;</td><td>USB-C power plug GND</td><td>Black (4-wire cable)</td></tr>
-<tr><td>USB-C power plug</td><td>Display USB-C port</td><td></td></tr>
+<tr><td>Buck OUT+ (5.0 V)</td><td>Display USB IN plug, 5V (pigtail, red)</td><td>Red (4-wire cable)</td></tr>
+<tr><td>Buck OUT&minus;</td><td>Display USB IN plug, GND (pigtail, black)</td><td>Black (4-wire cable)</td></tr>
+<tr><td>Pigtail D&minus; and D+ (white, green)</td><td>Not connected: insulate the ends</td><td></td></tr>
 <tr><td>OBD pin 6 (CAN-H)</td><td>CAN module CANH</td><td>Twisted with CAN-L</td></tr>
 <tr><td>OBD pin 14 (CAN-L)</td><td>CAN module CANL</td><td>Twisted with CAN-H</td></tr>
 <tr><td>Display UART plug GND</td><td>CAN module GND and AMS1117 GND</td><td></td></tr>
@@ -380,7 +380,7 @@ That saves battery and keeps the processor's start-up messages on GPIO43 off the
 <li><b>Twisted pair:</b> CAN signals are a balanced pair; twisting them keeps noise out.</li>
 <li><b>120 &Omega; resistor removed:</b> the car's bus already has its two terminations; a third one can disturb it.</li>
 </ul>
-<p class="small">Not yet confirmed: the best way to feed 5 V into the display. The diagram uses a power-only USB-C plug.</p>
+<p class="small">The display has no USB-C port: 5 V goes in through its 4-pin USB IN plug with an MX1.25 pigtail. Keep the supplied USB-A cable uncut for uploading and reading the car scan.</p>
 
 <!-- ============================ 10 ============================ -->
 <h1>10. Assembly</h1>
@@ -416,8 +416,8 @@ with the same two screws.</li>
 <li>Stick the <b>CAN module</b> and <b>AMS1117</b> inside the pod with VHB tape.</li>
 <li>Wire the display's <b>UART plug</b> to the regulator and CAN module as in section 9.1.</li>
 <li>Bring the 4-wire cable in through the pod's cable notch. Zip-tie it to the bar inside for strain relief. Connect
-CAN-H/CAN-L to the module, and 5 V/GND to the USB-C power plug.</li>
-<li>Plug the USB-C power plug into the display.</li>
+CAN-H/CAN-L to the module, and 5 V/GND to the MX1.25 pigtail.</li>
+<li>Plug the pigtail into the display&rsquo;s USB IN socket.</li>
 <li>Slide the pod over the adapter skirt and fix it with the two <b>M3 &times; 8</b> side screws.</li>
 <li>Glue or press the <b>40 mm steel plate</b> into the pocket on the back.</li>
 </ol>
@@ -607,7 +607,7 @@ the vehicle information (VIN, calibration IDs) and their trouble codes.</li>
 minutes, while you use the scan tool's live-data pages. This shows the Mercedes-specific requests that more gauges would need.</p>
 <h2>Getting the results off the dash</h2>
 <ol>
-<li>Connect the dash to a computer with USB-C and open the serial monitor at 115200 baud.</li>
+<li>Unplug the car pigtail, connect the dash to a computer with the supplied USB-A cable and open the serial monitor at 115200 baud.</li>
 <li>Press <code>L</code> (then Enter) to list the saved files, or <code>F</code> to print them all.</li>
 <li>Save the output to a file, for example in the VS Code terminal:<br>
 <code>py -m platformio device monitor -b 115200 | Tee-Object -FilePath scan-dump.txt</code></li>
@@ -650,7 +650,7 @@ Starts after the dash and the rear camera work in the car. The plan below may ch
 <h1>20. Troubleshooting</h1>
 <table>
 <tr><th style="width:32%">Problem</th><th>Try</th></tr>
-<tr><td>Upload can't connect</td><td>Use a data USB-C cable. Hold BOOT, tap RESET, release BOOT, upload again.</td></tr>
+<tr><td>Upload can't connect</td><td>Use the USB-A cable that came with the display. Hold BOOT, tap RESET, release BOOT, upload again.</td></tr>
 <tr><td>Build fails: "filename or extension is too long"</td><td>Set a short PlatformIO folder (section 6).</td></tr>
 <tr><td>Knob moves two pages per click, or backwards</td><td><code>ENC_STEPS_PER_DETENT 2</code> / <code>ENC_REVERSE 1</code> in <code>config.h</code>.</td></tr>
 <tr><td>Touch in the wrong place</td><td><code>offset_rotation</code> in <code>src/display.hpp</code>.</td></tr>
