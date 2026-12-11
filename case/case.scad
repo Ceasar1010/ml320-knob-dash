@@ -68,6 +68,14 @@ tie_h      = 2.0;
 can_size   = [23, 16, 5];   // SN65HVD230 breakout
 reg_size   = [12, 11, 4];   // AMS1117-3.3 mini board
 
+// ---------- sleeve (pod wall carried forward over the display body) ----------
+// Covers the band between the pod and the knob. 0 = no sleeve (the printed prototype).
+sleeve_len   = 0;      // MEASURE: adapter front face to the back of the part that turns, minus gap
+sleeve_gap   = 0.8;    // air gap left in front of the turning knob (included in sleeve_len)
+sleeve_clear = 0.2;    // radial clearance over the display body
+sleeve_wall  = 1.6;
+sleeve_od    = disp_d + 2 * (sleeve_clear + sleeve_wall);
+
 // ---------- OBD box ----------
 buck_size  = [23, 18, 8];   // EY9 buck board incl. inductor: MEASURE after snapping apart
 box_clear  = 1.5;           // room around the board for solder joints
@@ -107,6 +115,21 @@ module pod() {
     rotate([0, 0, cable_a])                                            // cable notch
       translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
         cube([wall + 2, cable_w, cable_h + 1]);
+  }
+}
+
+module sleeve() {   // joined to the pod: thick outer wall below, open tube over the display above
+  difference() {
+    hull() {
+      translate([0, 0, edge_ch]) cylinder(d = sleeve_od, h = pod_h + ring_t + sleeve_len - edge_ch);
+      cylinder(d = sleeve_od - 2 * edge_ch, h = edge_ch);
+    }
+    translate([0, 0, pod_h - 0.01]) cylinder(d = disp_d + 2 * sleeve_clear, h = ring_t + sleeve_len + 1);
+    translate([0, 0, -1]) cylinder(d = pod_d - 1, h = pod_h + 2);    // keeps the pod's own inside
+    translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);
+    for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z]) rotate([0, 90, 0]) cylinder(d = side_hole, h = 12, center = true);
+    rotate([0, 0, cable_a]) translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
+      cube([sleeve_od / 2, cable_w, cable_h + 0.01]);
   }
 }
 
@@ -163,11 +186,10 @@ module obdlid() {
 }
 
 // ---------- stand-ins (preview only) ----------
-module display_standin() {
-  color("#3a3d42") cylinder(d = disp_d - 1, h = 6);                     // back plate
-  color("#9aa0a6") translate([0, 0, 6]) cylinder(d = disp_d, h = disp_h - 8); // knob ring
-  color("#111418") translate([0, 0, disp_h - 2]) cylinder(d = disp_d - 6, h = 2); // glass
-  color("#2a6fd6") translate([0, 0, disp_h - 0.2]) cylinder(d = 32.5, h = 0.4);   // screen area
+module display_standin() {   // band behind the knob (~23 mm from photos) + turning knob
+  color("#2a2d31") cylinder(d = disp_d - 1, h = 23);                    // body band (light ring, trim)
+  color("#c9ccd1") translate([0, 0, 23]) cylinder(d = disp_d, h = disp_h - 23 - 1); // knurled knob
+  color("#111418") translate([0, 0, disp_h - 1]) cylinder(d = disp_d - 6, h = 1); // glass
 }
 module boards_standin() {
   color("#2f7d4f") translate([-14, -2, back_t]) cube(can_size);
@@ -175,7 +197,7 @@ module boards_standin() {
 }
 module plate_standin() { color("#222") translate([0, 0, -0.5]) cylinder(d = 40, h = 0.5); }
 
-if (part == "pod") pod();
+if (part == "pod") { pod(); if (sleeve_len > 0) sleeve(); }
 else if (part == "adapter") adapter();
 else if (part == "obdbox") obdbox();
 else if (part == "obdlid") obdlid();
@@ -185,6 +207,9 @@ else if (part == "exploded") {
   translate([0, 0, -18]) plate_standin();
   color("#5b6270") translate([0, 0, 22]) adapter();
   translate([0, 0, pod_h + ring_t + 44]) display_standin();
+} else if (part == "sleeved") {
+  color("#2b2b2b") { pod(); sleeve(); }
+  translate([0, 0, pod_h + ring_t]) display_standin();
 } else {
   color("#d07a2c") pod();
   boards_standin();
