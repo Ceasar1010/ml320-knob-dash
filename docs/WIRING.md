@@ -44,6 +44,23 @@
   pigtail carries 5 V and GND into it. Keep the USB-A cable that came with the display uncut for
   uploading firmware and reading the car scan: unplug the car pigtail and plug that cable in.
 
+### OBD-II pigtail colours (CERRXIAN 16-pin, 1.5 m)
+
+From the seller's chart. **Check each of these five with a continuity beep before soldering**:
+green sits next to green/white and brown next to brown/white, and pin 16 on pin 6 would put 12 V
+on the CAN bus. Trim the other eleven wires back and insulate each one on its own.
+
+| OBD pin | Job | Pigtail wire |
+|---|---|---|
+| 16 | +12 V, always on (to the 2 A fuse) | green/white |
+| 4 | chassis ground | orange |
+| 5 | signal ground | yellow |
+| 6 | CAN-H | green (solid) |
+| 14 | CAN-L | brown/white |
+
+The colours in the table above this one (red, black, orange, green) are the harness wires you add,
+not the pigtail's own colours.
+
 ### Cable lengths
 
 Starting lengths, tentative: cut a little long, test-fit everything in the case, then trim.
