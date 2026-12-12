@@ -42,7 +42,7 @@
 <path d="M585 265H640V190H700" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="640" y="98" font-size="1" text-anchor="start" fill="#1f2328" font-weight="400"></text>
 <rect x="700" y="160" width="60" height="40" rx="6" fill="#888780"/><rect x="760" y="172" width="14" height="16" rx="2" fill="#d3d1c7"/>
-<text x="730" y="152" font-size="11" text-anchor="middle" fill="#1f2328" font-weight="600">USB IN plug (MX1.25)</text>
+<text x="730" y="152" font-size="11" text-anchor="middle" fill="#1f2328" font-weight="600">"USB IN" 4-pin socket (pigtail)</text>
 <text x="705" y="214" font-size="10" text-anchor="start" fill="#57606a" font-weight="400">5 V / GND only</text>
 <path d="M774 180C795 180 795 205 818 205" stroke="#5f5e5a" stroke-width="7" fill="none" stroke-linecap="round"/>
 <circle cx="885" cy="215" r="64" fill="#444441"/><circle cx="885" cy="215" r="56" fill="#2c2c2a"/><circle cx="885" cy="215" r="48" fill="#0d1013"/>
