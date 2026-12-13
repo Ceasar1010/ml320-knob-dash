@@ -46,7 +46,8 @@
 
 ### OBD-II pigtail colours (CERRXIAN 16-pin, 1.5 m)
 
-From the seller's chart. **Check each of these five with a continuity beep before soldering**:
+From the seller's chart. **Checked with a continuity beep by the owner (Dec 13): all five correct.**
+Anyone else building one should still beep-test before soldering:
 green sits next to green/white and brown next to brown/white, and pin 16 on pin 6 would put 12 V
 on the CAN bus. Trim the other eleven wires back and insulate each one on its own.
 
@@ -55,7 +56,7 @@ on the CAN bus. Trim the other eleven wires back and insulate each one on its ow
 | 16 | +12 V, always on (to the 2 A fuse) | green/white |
 | 4 | chassis ground | orange |
 | 5 | signal ground | yellow |
-| 6 | CAN-H | green (solid) |
+| 6 | CAN-H | green (solid, the **darker** green; the light green wire is pin 12) |
 | 14 | CAN-L | brown/white |
 
 The colours in the table above this one (red, black, orange, green) are the harness wires you add,
