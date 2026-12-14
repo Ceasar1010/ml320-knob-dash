@@ -62,6 +62,17 @@ on the CAN bus. Trim the other eleven wires back and insulate each one on its ow
 The colours in the table above this one (red, black, orange, green) are the harness wires you add,
 not the pigtail's own colours.
 
+### Owner's build: 4-wire cable colours (OBD box to pod)
+
+| Signal | From (OBD pigtail) | Cable wire | At the pod |
+|---|---|---|---|
+| CAN-H | pin 6, darker green | **yellow** | CAN module **CANH** |
+| CAN-L | pin 14, brown/white | **blue** | CAN module **CANL** |
+| 5 V | buck OUT+ | _to confirm_ | display USB IN socket, 5V |
+| GND | buck OUT− (pins 4 + 5 joined) | _to confirm_ | display USB IN socket, GND |
+
+Keep yellow and blue twisted together for the whole run.
+
 ### Cable lengths
 
 Starting lengths, tentative: cut a little long, test-fit everything in the case, then trim.
