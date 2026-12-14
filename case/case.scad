@@ -13,7 +13,7 @@
 //  display's OWN two M2.5 screws (no new M2.5 screws needed). Its skirt holds
 //  two M3 heat-set inserts (M3 x 4 x 4.2: hole 4.0 x 7 deep) facing sideways.
 //  POD (cup) slides over the skirt and is held by two M3 x 8 screws through
-//  its side wall into those inserts, so it comes off without touching the
+//  its side wall into those inserts (button heads, recessed flush), so it comes off without touching the
 //  magnet plate. The CAN module and 3.3 V regulator sit inside on VHB tape.
 //  The flat back takes a 40 mm round steel phone-mount plate in a pocket.
 
@@ -57,6 +57,8 @@ ins_hole   = 4.0;    // M3 heat-set insert, kit rule: hole = D3
 ins_depth  = 7;      // deep enough that an M3 x 8 screw doesn't bottom out
 side_z     = 13.4;   // height of the two side screws
 side_hole  = 3.4;    // M3 clearance in the pod wall
+head_rec_d = 6.2;    // recess for a button-head M3 (ISO 7380: head 5.7 x 1.65), so it sits flush
+head_rec_h = 1.9;    // leaves 1.1 mm of wall under the head
 
 plate_d    = 40.4;   // 40 mm round magnet plate + clearance
 plate_t    = 0.6;    // pocket depth (plates are ~0.5 mm)
@@ -90,7 +92,7 @@ box_wall   = 1.6;
 box_floor  = 1.6;
 box_in     = [buck_size[0] + 2 * box_clear + 4, buck_size[1] + 2 * box_clear, buck_size[2] + 3];
 box_out    = [box_in[0] + 2 * box_wall, box_in[1] + 2 * box_wall, box_in[2] + box_floor];
-wire_hole  = 6.0;           // one each end: 4 wires in from the OBD plug, 4 out to the pod
+wire_hole  = 6.0;           // slot width, one each end: 4 wires in from the OBD plug, 4 out to the pod
 lid_t      = 1.6;
 lip_h      = 3.0;
 lip_gap    = 0.1;           // close fit; the snap ridges do the holding
@@ -142,6 +144,7 @@ module sleeve() {   // joined to the pod: thick outer wall below, open tube over
     translate([0, 0, -1]) cylinder(d = pod_d - 1, h = pod_h + 2);    // keeps the pod's own inside
     translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);
     for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z]) rotate([0, 90, 0]) cylinder(d = side_hole, h = 12, center = true);
+    for (sx = [-1, 1]) translate([sx * (sleeve_od / 2 - head_rec_h), 0, side_z]) rotate([0, sx * 90, 0]) cylinder(d = head_rec_d, h = 3);   // flush screw heads
     rotate([0, 0, cable_a]) translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
       cube([sleeve_od / 2, cable_w, cable_h + 0.01]);
   }
@@ -174,9 +177,12 @@ module obdbox() {
         cube([ear_w, ear_w, box_floor + 1]);
     }
     translate([-box_in[0] / 2, -box_in[1] / 2, box_floor]) cube([box_in[0], box_in[1], box_in[2] + 1]);
-    // wire holes, one each end, centered on the board height
-    for (s = [-1, 1]) translate([s * (box_out[0] / 2), 0, box_floor + buck_size[2] / 2 + 1])
+    // open wire slots, one each end: round bottom at the board height, open to the rim, so the
+    // soldered board and its wires drop in from the top. The lid's lip closes the top of each slot.
+    for (s = [-1, 1]) translate([s * (box_out[0] / 2), 0, box_floor + buck_size[2] / 2 + 1]) {
       rotate([0, 90, 0]) cylinder(d = wire_hole, h = box_wall * 3, center = true);
+      translate([-box_wall * 1.5, -wire_hole / 2, 0]) cube([box_wall * 3, wire_hole, box_out[2]]);
+    }
     // tie slots in the ears
     for (s = [-1, 1]) translate([-tie_slot[0] / 2, s * (box_out[1] / 2 + ear_w / 2) - tie_slot[1] / 2, -1])
       cube([tie_slot[0], tie_slot[1], 10]);
@@ -198,9 +204,6 @@ module obdlid() {
       cube([box_in[0] - 2 * lip_gap, box_in[1] - 2 * lip_gap, lip_h]);
     translate([-(box_in[0] / 2 - lip_gap - 1.2), -(box_in[1] / 2 - lip_gap - 1.2), lid_t - 0.1])
       cube([box_in[0] - 2 * lip_gap - 2.4, box_in[1] - 2 * lip_gap - 2.4, lip_h + 1]);
-    // notches so the lip clears the wire holes
-    for (s = [-1, 1]) translate([s * (box_in[0] / 2), 0, lid_t + lip_h])
-      rotate([0, 90, 0]) cylinder(d = wire_hole + 1, h = 6, center = true);
   }
   // snap ridges on the long sides of the lip
   for (s = [-1, 1]) translate([0, s * (box_in[1] / 2 - lip_gap - snap_in), lid_t + snap_down])

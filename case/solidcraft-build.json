@@ -367,6 +367,24 @@
   {
    "command": "solid.box",
    "params": {
+    "length": 34.4,
+    "width": 6,
+    "height": 7,
+    "center": [
+     70,
+     0,
+     10.1
+    ],
+    "operation": "cut",
+    "targets": [
+     "OBD box"
+    ],
+    "name": "Wire slots"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
     "length": 23,
     "width": 1.5,
     "height": 1.2,
@@ -675,6 +693,42 @@
      "Pod"
     ],
     "name": "Side screw hole L"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.2,
+    "height": 3,
+    "base": [
+     23.14,
+     0,
+     13.4
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Screw head recess R"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.2,
+    "height": 3,
+    "base": [
+     -26.14,
+     0,
+     13.4
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "Pod"
+    ],
+    "name": "Screw head recess L"
    }
   },
   {

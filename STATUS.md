@@ -54,6 +54,10 @@ Legend: ✅ done · 🔄 in progress · ⏸️ written but waiting · ⬜ not st
       measurements; `use_sleeve = 0` gives the plain pod)
 - [x] First sleeved print: 2.46 mm short, so the sleeve is now 16.24 mm (was 13.78 mm)
 - [x] OBD box lid was loose: now a snap fit (ridges on the lip, grooves in the box, 0.1 mm clearance, pry notch)
+- [x] Test fit of the sleeved pod and the heat-set inserts: good
+- [x] Side screw heads stuck out: now recessed 6.2 x 1.9 mm for button-head M3 x 6 screws
+- [ ] Reprint the pod and check the button heads sit flush
+- [x] OBD box: open wire slots at both ends instead of round holes, so the soldered board drops in from the top
 - [ ] Print the OBD box and lid again and check the lid clicks in and stays put
 - [ ] Print and test-fit the longer sleeve: reaches the knob, knob turns freely, sleeve doesn't bind
 - [ ] Test-fit in the car, then adjust
