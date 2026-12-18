@@ -57,6 +57,21 @@ updates"), adapted for PlatformIO:
 - Later: a wider 160 degree lens if the stock view is too narrow; reverse from CAN (if the car
   scan finds the gear) so the dash can show "Camera starting" the moment you select reverse.
 
+## Bluetooth OBD adapter mode (idea, after phase 1 works wired)
+
+Wired CAN stays the main design. Add a second connection mode in Settings so the same firmware can
+read the car through a plug-in BLE OBD adapter instead, for a no-wiring install or a second car.
+
+- The ESP32-S3 has Bluetooth LE only (no Classic), so the adapter must be BLE, e.g. Veepeak
+  OBDCheck BLE+ (STN2120 chip, faster than ELM327 clones). ELM327 commands over the usual BLE
+  serial service (0xFFF0).
+- Saves: pigtail, fuse, diode, TVS, buck, OBD box, CAN module, AMS1117. The display then just needs
+  5 V (USB port or 12 V socket charger).
+- Costs: slower updates (one request at a time through the adapter and Bluetooth), weak bus
+  listening, no recording of a Mercedes scan tool, the adapter draws standby power when parked,
+  and Bluetooth is shared with the phone app.
+- Firmware: a second transport behind the same OBD request layer, plus BLE scan/pair in Settings.
+
 ## Android companion app (Bluetooth)
 
 - The dash sends its trouble codes over Bluetooth LE (the ESP32-S3 has it built in): each code,
