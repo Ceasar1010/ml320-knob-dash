@@ -90,6 +90,9 @@ bool obdGaugeSupported(GaugeId g) {
 void obdSetFocus(GaugeId g) { focus = g; }
 void obdReadCodesSoon() { wantDtc = true; }
 void obdClearCodes() { wantClear = true; }
+static int8_t clearRes = 0;     // 1 cleared, -1 refused, -2 no reply
+static bool clearGot = false;   // a computer answered the current clear request
+int8_t obdClearResult() { int8_t r = clearRes; clearRes = 0; return r; }
 
 static bool send(const uint8_t* payload, uint8_t n, uint32_t id = REQ_ID) {
   twai_message_t m = {};
@@ -162,7 +165,17 @@ static void handlePayload(const uint8_t* p, uint16_t n) {
       }
       break;
     }
-    case 0x44: car.dtcN = 0; tmpN = 0; car.mil = false; Serial.println("[obd] codes cleared"); break;
+    case 0x44: car.dtcN = 0; tmpN = 0; car.mil = false; clearGot = true; clearRes = 1;
+               Serial.println("[obd] codes cleared"); break;
+    case 0x7F:                           // negative response: [7F, service, reason]
+      if (n >= 3 && p[1] == 0x04) {
+        if (p[2] == 0x78) { sentAt = millis(); break; }   // "busy, answer coming": keep waiting
+        clearGot = true;
+        if (clearRes != 1) clearRes = -1;
+        Serial.printf("[obd] clear refused, reason %02X%s\n", p[2],
+                      p[2] == 0x22 ? " (conditions not correct: engine running?)" : "");
+      }
+      break;
   }
   gotReply = true;
 }
@@ -244,6 +257,7 @@ void obdTask() {
     uint32_t window = (pendingKind == R_PID || pendingKind == R_CLEAR) ? SF_TIMEOUT_MS : MULTI_WINDOW_MS;
     bool done = (pendingKind == R_PID && gotReply) || now - sentAt > window;
     if (!done) return;
+    if (pendingKind == R_CLEAR && !clearGot) { clearRes = -2; Serial.println("[obd] clear: no reply"); }
     if (pendingKind == R_DTC_PENDING) {
       memcpy(car.dtc, tmpDtc, sizeof(tmpDtc));
       car.dtcN = tmpN;
@@ -267,7 +281,7 @@ void obdTask() {
   if (wantClear) {
     wantClear = false;
     const uint8_t q[] = {0x04};
-    send(q, 1); pendingKind = R_CLEAR;
+    send(q, 1); pendingKind = R_CLEAR; clearGot = false;
     wantDtc = true; lastDtcAt = now;
     return;
   }

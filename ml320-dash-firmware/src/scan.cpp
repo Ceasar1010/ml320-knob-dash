@@ -1,3 +1,4 @@
+#include <esp_heap_caps.h>
 #include "scan.h"
 #include "config.h"
 #include "obd.h"
@@ -283,7 +284,7 @@ static bool save() {
   f.printf("ML320 knob dash %s\nFirmware built %s %s\n", st.tool ? "scan-tool recording" : "car scan", __DATE__, __TIME__);
   f.printf("Run time %lu s. Frames seen %lu, logged %lu%s. Distinct IDs %u.\n\n",
            (unsigned long)secs, (unsigned long)st.frames, (unsigned long)nFrames,
-           nFrames >= maxFrames ? " (log full)" : "", nIds);
+           nFrames >= maxFrames ? " (frame log full; the ID table still covers the whole run)" : "", nIds);
   if (!nIds) f.print("No CAN traffic at all on pins 6/14 while listening.\n"
                      "The OBD port is probably behind the gateway, which only answers requests.\n");
   else {
@@ -346,7 +347,9 @@ static void worker(void*) {
     snprintf(st.msg, sizeof st.msg, "CAN start failed");
     setPhase(SC_FAILED); st.doneAt = millis(); vTaskDelete(nullptr);
   }
-  while (!cancelReq && millis() - st.phaseStart < st.listenMs && nFrames < maxFrames) {
+  // Keep listening for the full time even when the frame log is full: the per-ID
+  // table (counts, rates, changing bits) keeps covering the whole run.
+  while (!cancelReq && millis() - st.phaseStart < st.listenMs) {
     twai_message_t m;
     if (twai_receive(&m, pdMS_TO_TICKS(20)) == ESP_OK) record(m);
   }
@@ -376,7 +379,14 @@ void scanStart(bool tool) {
   if (!frames) {
     maxFrames = MAX_FRAMES;
     frames = (Frame*)ps_malloc(maxFrames * sizeof(Frame));
-    if (!frames) { maxFrames = 2000; frames = (Frame*)malloc(maxFrames * sizeof(Frame)); }
+    if (!frames) {                         // no PSRAM: use what internal RAM can spare
+      size_t blk = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+      const size_t keep = 64 * 1024;      // left for the screen, CAN and Wi-Fi
+      uint32_t n = blk > keep + 2000 * sizeof(Frame) ? (blk - keep) / sizeof(Frame) : 2000;
+      maxFrames = min<uint32_t>(n, 12000);
+      frames = (Frame*)malloc(maxFrames * sizeof(Frame));
+      if (!frames) { maxFrames = 2000; frames = (Frame*)malloc(maxFrames * sizeof(Frame)); }
+    }
     idTab = (IdStat*)ps_malloc(MAX_IDS * sizeof(IdStat));
     if (!idTab) idTab = (IdStat*)malloc(MAX_IDS * sizeof(IdStat));
   }

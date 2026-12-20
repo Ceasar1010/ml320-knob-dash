@@ -156,9 +156,7 @@ static void clearCodes() {
 #if DEMO_MODE
   demoClearCodes();
 #else
-  obdClearCodes();
-  car.dtcN = 0;
-  car.mil = false;
+  obdClearCodes();                // the answer arrives in uiUpdate()
 #endif
 }
 static uint8_t warnings(const char** out) {
@@ -800,7 +798,15 @@ void uiEvent(const Event& ev) {
     case M_CONFIRM:
       if (e.type == EV_ROT) cSel = constrain(cSel + e.dir, 0, 1);
       else if (e.type == EV_HOLD || !cSel) setMode(M_GAUGE);
-      else { clearCodes(); dtcIdx = -1; toast("Codes cleared"); setMode(M_GAUGE); }
+      else {
+        clearCodes(); dtcIdx = -1;
+#if DEMO_MODE
+        toast("Codes cleared");
+#else
+        toast("Clearing...");
+#endif
+        setMode(M_GAUGE);
+      }
       return;
     case M_GAUGE:     gaugeEvent(e); return;
     case M_SETTINGS:  settingsEvent(e); return;
@@ -832,6 +838,13 @@ void uiBegin(LGFX* lcd, LGFX_Sprite* spr) {
 void uiDemoSleep() { setMode(M_DEMOSLEEP); Serial.println("[ui] demo sleep (press i to turn the ignition back on)"); }
 
 bool uiUpdate() {
+#if !DEMO_MODE
+  switch (obdClearResult()) {     // answer to an earlier "clear codes"
+    case 1:  toast("Codes cleared"); break;
+    case -1: toast("Refused: stop engine"); toastUntil = millis() + 4000; break;
+    case -2: toast("No reply from car"); toastUntil = millis() + 3000; break;
+  }
+#endif
   uint32_t now = millis();
   uint32_t dt = lastUpd ? now - lastUpd : 0;
   lastUpd = now;
