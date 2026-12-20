@@ -4,6 +4,7 @@
 //   "pod"      rear cup, screws onto the adapter from the sides
 //   "obdbox"   small box for the buck converter, near the OBD port
 //   "obdlid"   its lid
+//   "cableplug" fills the pod's cable slot under the cable (slides in from the back)
 //   "assembly" everything in place with stand-in boards (preview only)
 //   "exploded" pod pulled apart (preview only)
 // Export: openscad -o pod.stl -D 'part="pod"' case.scad
@@ -63,8 +64,15 @@ head_rec_h = 1.9;    // leaves 1.1 mm of wall under the head
 plate_d    = 40.4;   // 40 mm round magnet plate + clearance
 plate_t    = 0.6;    // pocket depth (plates are ~0.5 mm)
 
-cable_w    = 6.5;    // notch for the 4-wire cable, open at the rim
-cable_h    = 7.0;
+cable_w    = 7.0;    // cable slot width = thickness of the cable where it passes the wall (MEASURE)
+cable_h    = 7.0;    // the cable sits at the top of the slot, against the sleeve
+// The cable slot is open through the BACK edge, so the finished harness (boards and plugs
+// already on the end) drops in from behind instead of being threaded through a hole.
+// A separate CABLE PLUG then slides in from the back and fills the slot under the cable,
+// with a round seat for the cable on top and a zip-tie hole in its inner tab.
+slot_in    = 18.9;   // slot starts this far from the centre: the inner tab of the plug passes the floor here
+plug_clear = 0.1;    // per side; plug is a snug slide fit (raise to 0.15 if PPA-CF is tight)
+tie_hole   = [1.6, 3.2];   // zip-tie hole through the tab, radial x height
 cable_a    = 270;    // where the cable leaves (270 = bottom)
 
 tie_w      = 3.5;    // zip-tie bar inside, next to the cable notch
@@ -128,9 +136,9 @@ module pod() {
     translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);      // magnet plate pocket
     for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z])          // side M3 screws
       rotate([0, 90, 0]) cylinder(d = side_hole, h = 8, center = true);
-    rotate([0, 0, cable_a])                                            // cable notch
-      translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
-        cube([wall + 2, cable_w, cable_h + 1]);
+    rotate([0, 0, cable_a])                                            // cable slot, open at the back
+      translate([slot_in, -cable_w / 2, -1])
+        cube([pod_d / 2 - slot_in + 1, cable_w, use_sleeve ? pod_h + 1 : pod_h + 2]);
   }
 }
 
@@ -145,8 +153,8 @@ module sleeve() {   // joined to the pod: thick outer wall below, open tube over
     translate([0, 0, -0.01]) cylinder(d = plate_d, h = plate_t);
     for (sx = [-1, 1]) translate([sx * pod_d / 2, 0, side_z]) rotate([0, 90, 0]) cylinder(d = side_hole, h = 12, center = true);
     for (sx = [-1, 1]) translate([sx * (sleeve_od / 2 - head_rec_h), 0, side_z]) rotate([0, sx * 90, 0]) cylinder(d = head_rec_d, h = 3);   // flush screw heads
-    rotate([0, 0, cable_a]) translate([pod_d / 2 - wall - 1, -cable_w / 2, pod_h - cable_h])
-      cube([sleeve_od / 2, cable_w, cable_h + 0.01]);
+    rotate([0, 0, cable_a]) translate([slot_in, -cable_w / 2, -1])
+      cube([sleeve_od / 2, cable_w, pod_h + 1.01]);
   }
 }
 
@@ -210,6 +218,25 @@ module obdlid() {
     rotate([0, 90, 0]) cylinder(d = snap_d, h = snap_len, center = true);
 }
 
+module cableplug() {   // modelled in place in the slot; print standing on its back face
+  // One block: fills the slot under the cable from the back face up, and stands ~3 mm into the
+  // pod on the inside (where the floor was cut away), with a hole there for a zip tie round the cable.
+  w = cable_w - 2 * plug_clear;
+  top = pod_h - cable_w / 2;          // level of the cable's centre line
+  od = use_sleeve ? sleeve_od : pod_d;
+  rotate([0, 0, cable_a]) difference() {
+    intersection() {
+      translate([slot_in + plug_clear, -w / 2, 0]) cube([od / 2 - slot_in, w, top]);
+      hull() {   // same outside and back chamfer as the pod
+        translate([0, 0, edge_ch]) cylinder(d = od, h = pod_h - edge_ch);
+        cylinder(d = od - 2 * edge_ch, h = edge_ch);
+      }
+    }
+    translate([0, 0, top]) rotate([0, 90, 0]) cylinder(d = cable_w, h = 2 * od, center = true);   // round seat
+    translate([slot_in + 0.7, -w, back_t + 1]) cube([tie_hole[0], 2 * w, tie_hole[1]]);           // zip-tie hole
+  }
+}
+
 // ---------- stand-ins (preview only) ----------
 module display_standin() {   // band behind the knob (~23 mm from photos) + turning knob
   bl = band_len - plexi_t;
@@ -225,6 +252,7 @@ module plate_standin() { color("#222") translate([0, 0, -0.5]) cylinder(d = 40, 
 
 if (part == "pod") { pod(); if (use_sleeve) sleeve(); }
 else if (part == "adapter") adapter();
+else if (part == "cableplug") cableplug();
 else if (part == "obdbox") obdbox();
 else if (part == "obdlid") obdlid();
 else if (part == "exploded") {
@@ -238,6 +266,7 @@ else if (part == "exploded") {
   translate([0, 0, pod_h + ring_t]) display_standin();
 } else {
   color("#d07a2c") pod();
+  color("#e0a060") cableplug();
   boards_standin();
   plate_standin();
   color("#5b6270") adapter();
