@@ -68,8 +68,13 @@ not the pigtail's own colours.
 |---|---|---|---|
 | CAN-H | pin 6, darker green | **yellow** | CAN module **CANH** |
 | CAN-L | pin 14, brown/white | **blue** | CAN module **CANL** |
-| 5 V | buck OUT+ | _to confirm_ | display USB IN socket, 5V |
-| GND | buck OUT− (pins 4 + 5 joined) | _to confirm_ | display USB IN socket, GND |
+| 5 V | buck OUT+ | red | USB IN pigtail **white** (5V slot) |
+| GND | buck OUT− (pins 4 + 5 joined) | black | USB IN pigtail **red** (GND slot) |
+
+**Watch out: on the owner's MX1.25 pigtail the colours run opposite to the usual convention.** In the
+USB IN socket the order is 5V = white, D− = tan, D+ = black, GND = **red**. Tan and black are not
+connected. Always match pigtail wires to the labels printed beside the socket, never by colour, and
+check for +4.94 V (white positive, red negative) at the plug before connecting the display.
 
 Keep yellow and blue twisted together for the whole run.
 
