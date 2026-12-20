@@ -64,7 +64,7 @@ head_rec_h = 1.9;    // leaves 1.1 mm of wall under the head
 plate_d    = 40.4;   // 40 mm round magnet plate + clearance
 plate_t    = 0.6;    // pocket depth (plates are ~0.5 mm)
 
-cable_w    = 7.0;    // cable slot width = thickness of the cable where it passes the wall (MEASURE)
+cable_w    = 8.0;    // cable slot width = thickness of the cable where it passes the wall (measured 8 mm)
 cable_h    = 7.0;    // the cable sits at the top of the slot, against the sleeve
 // The cable slot is open through the BACK edge, so the finished harness (boards and plugs
 // already on the end) drops in from behind instead of being threaded through a hole.
