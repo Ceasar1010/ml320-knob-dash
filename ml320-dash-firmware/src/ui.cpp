@@ -886,7 +886,11 @@ bool uiUpdate() {
     default: break;
   }
 
-  if (mode != M_BOOT && mode != M_POWEROFF && mode != M_SCAN && mode != M_CAMERA) {
+  // A computer on USB (bench work, reading the car scan) keeps the dash awake: deep
+  // sleep would drop the USB link. In the car the pigtail's data wires are not
+  // connected, so this never applies there.
+  bool usbHost = (bool)Serial;
+  if (mode != M_BOOT && mode != M_POWEROFF && mode != M_SCAN && mode != M_CAMERA && !usbHost) {
     if (!can) {
       if (!noCanSince) noCanSince = now;
       uint32_t since = max(noCanSince, lastInput);
@@ -894,7 +898,7 @@ bool uiUpdate() {
       sleepLeftS = left > 0 ? (left + 999) / 1000 : 0;
       if (left <= 0) return true;
     } else noCanSince = 0;
-  }
+  } else if (usbHost) { noCanSince = 0; sleepLeftS = 0; }
 
   int pct = set.night ? min<int>(set.nightBr, set.bright) : set.bright;
   int target = screenOn() ? pct * 255 / 100 : 0;
